@@ -1453,6 +1453,10 @@ internal fun TransactionEditorContent(
     var receiptStatus by rememberSaveable(editingTransaction) { mutableStateOf<Int?>(null) }
     var receiptMerchant by rememberSaveable(editingTransaction) { mutableStateOf<String?>(null) }
     var isReceiptScanning by remember { mutableStateOf(false) }
+    val editorScroll = rememberScrollState()
+    LaunchedEffect(isReceiptScanning, receiptStatus) {
+        if (isReceiptScanning || receiptStatus != null) editorScroll.scrollTo(0)
+    }
     var amountEdited by rememberSaveable(editingTransaction) { mutableStateOf(editingTransaction != null) }
     var noteEdited by rememberSaveable(editingTransaction) { mutableStateOf(editingTransaction != null) }
     var receiptTotalCandidates by rememberSaveable(editingTransaction) { mutableStateOf<List<BigDecimal>>(emptyList()) }
@@ -1638,7 +1642,7 @@ internal fun TransactionEditorContent(
                 .fillMaxWidth()
                 .fillMaxHeight()
                 .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(editorScroll)
                 .padding(horizontal = 24.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {

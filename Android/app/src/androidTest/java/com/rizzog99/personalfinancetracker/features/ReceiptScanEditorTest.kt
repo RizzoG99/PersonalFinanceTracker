@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -98,12 +99,15 @@ class ReceiptScanEditorTest {
 
     @Test
     fun ac03_textAndAmountEnteredByHandSurviveTheSameAmbiguousScan() {
+        cell.value = cell.value.copy(fontScale = 2f)
         startEditor()
         enterManualFields()
+        rule.onNode(hasText(string(R.string.repeat_transaction))).performScrollTo()
         scan(Kind.Ambiguous)
         // Both outcomes are terminal but only the correct one keeps candidate buttons hidden.
         awaitMessage(R.string.receipt_total_ambiguous, R.string.receipt_review_before_saving, R.string.receipt_date_clamped)
 
+        rule.onNode(hasText(string(R.string.receipt_review_before_saving))).assertIsDisplayed()
         assertTotalChoices(0)
         assertSaved("-9.90", "manual draft")
     }
