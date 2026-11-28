@@ -127,6 +127,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.graphics.vector.ImageVector
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -2223,7 +2224,7 @@ private fun ReceiptCaptureAction(
         FileProvider.getUriForFile(context, "${context.packageName}.receipt-files", file)
 
     fun recognize(uri: Uri, temporaryFile: File? = null) {
-        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+        scope.launch(Dispatchers.Main, start = CoroutineStart.UNDISPATCHED) {
             onScanningChanged(true)
             try {
                 val document = ReceiptTextRecognizer.recognize(context, uri)

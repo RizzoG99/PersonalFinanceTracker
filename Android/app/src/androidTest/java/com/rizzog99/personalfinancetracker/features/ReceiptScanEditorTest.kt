@@ -23,6 +23,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -325,7 +327,9 @@ class ReceiptScanEditorTest {
     }
 
     private fun assertSaved(amount: String, note: String? = null, categoryId: String = expenses.id) {
-        rule.onNodeWithContentDescription(string(R.string.add_transaction)).performClick()
+        val save = hasContentDescription(string(R.string.add_transaction)) and isEnabled()
+        rule.waitUntil(20_000) { rule.onAllNodes(save).fetchSemanticsNodes().size == 1 }
+        rule.onNode(save).performClick()
         rule.runOnIdle {
             assertEquals(amount.toBigDecimal(), saved?.amount)
             if (note != null) assertEquals(note, saved?.note)
