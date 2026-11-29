@@ -15,6 +15,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -151,7 +153,7 @@ class ActivityUndoTimeoutTest {
         rule.onNodeWithText(note).performScrollTo().performTouchInput { swipeLeft() }
         rule.waitForIdle()
         rule.mainClock.autoAdvance = false
-        rule.onNodeWithText(string(confirm)).performClick()
+        rule.onNodeWithText(string(confirm)).assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
         stepUntil("$note deleted and Undo shown") { transactions().none { it.id == id } && undoShowing() }
     }
 
