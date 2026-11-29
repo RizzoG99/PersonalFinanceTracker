@@ -204,11 +204,16 @@ class SafeToSpendFlowTest {
         val plus = hasContentDescription(string(R.string.increase_safety_buffer))
         waitFor { exists(minus) }
         waitFor { exists(hasText(string(R.string.safety_buffer_value, 5))) }
-        repeat(5) { tap(minus) }
-        waitFor { exists(hasText(string(R.string.safety_buffer_value, 0))) }
+        // Each click derives the next percentage from the last value emitted by DataStore.
+        for (value in 4 downTo 0) {
+            tap(minus)
+            waitFor { exists(hasText(string(R.string.safety_buffer_value, value))) }
+        }
         rule.onNode(minus).assertIsNotEnabled()
-        repeat(20) { tap(plus) }
-        waitFor { exists(hasText(string(R.string.safety_buffer_value, 20))) }
+        for (value in 1..20) {
+            tap(plus)
+            waitFor { exists(hasText(string(R.string.safety_buffer_value, value))) }
+        }
         rule.onNode(plus).assertIsNotEnabled()
         rule.onNode(minus).assertIsEnabled()
         waitFor { runBlocking { app.preferencesRepository.safeToSpendBufferPercent.first() } == 20 }

@@ -22,6 +22,9 @@ import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -220,7 +223,7 @@ class ActivityUndoPlacementTest {
         // jump past its whole lifetime (references/parity-tests.md).
         rule.mainClock.autoAdvance = false
         try {
-            rule.onNode(save).performClick()
+            rule.onNode(save).assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
             val updated = hasText(string(R.string.transaction_updated))
             // Wall-clock budget for the save's Room write; the 4 s on screen is virtual and checked
             // every frame, so a long budget cannot skip it. 20 s flaked on a loaded host.

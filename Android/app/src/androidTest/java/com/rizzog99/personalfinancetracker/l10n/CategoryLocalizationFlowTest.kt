@@ -4,6 +4,8 @@ import android.app.LocaleManager
 import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -16,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -115,6 +118,8 @@ class CategoryLocalizationFlowTest {
     fun ac01_italianActivityShowsAndFindsSpesa() {
         val it = NavShellMarkers(Locale.ITALIAN)
         setAppLocale(Locale.ITALIAN)
+        // Activity recreation after LocaleManager is asynchronous even after Compose idles.
+        rule.waitUntil(20_000) { rule.onAllNodes(it.tab(it.activityTab)).fetchSemanticsNodes().size == 1 }
         with(it) { rule.selectTab(it.activityTab) }
 
         waitForText("Spesa")
@@ -151,9 +156,10 @@ class CategoryLocalizationFlowTest {
         rule.onAllNodes(hasScrollToNodeAction())[0].performScrollToNode(hasText("Alimentari"))
     }
 
-    /** Save sits at the bottom of the sheet's scroll; on a tablet it is below the fold, so a bare tap hits the scrim. */
     private fun tapSave() {
-        rule.onNodeWithText(italian(R.string.save)).performScrollTo().assertIsEnabled().performClick()
+        rule.onNodeWithText(italian(R.string.save))
+            .performScrollTo().assertIsDisplayed().assertIsEnabled()
+            .performSemanticsAction(SemanticsActions.OnClick)
     }
 
     private fun openGroceriesEditor() {
