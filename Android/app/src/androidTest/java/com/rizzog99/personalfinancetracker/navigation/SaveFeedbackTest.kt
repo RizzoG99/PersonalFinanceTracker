@@ -27,6 +27,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -124,11 +126,13 @@ class SaveFeedbackTest {
     private fun saveAndCountUndo(): Int {
         val save = hasContentDescription(string(R.string.add_transaction)) and hasClickAction()
         rule.onAllNodes(save).assertCountEquals(1)
+        finishAmountEditing()
         // Manual clock from here: with auto-advance, an idle sync may jump the virtual clock past
         // the snackbar's whole 4 s lifetime and the message is never observed. One frame at a
         // time, it is on screen for ~250 frames.
         rule.mainClock.autoAdvance = false
-        rule.onNode(save).assertIsEnabled().performClick()
+        rule.onNode(save).assertIsDisplayed().assertIsEnabled()
+            .performSemanticsAction(SemanticsActions.OnClick)
         var undoCount = -1
         val deadline = System.currentTimeMillis() + 20_000
         while (undoCount < 0 && System.currentTimeMillis() < deadline) {
@@ -173,11 +177,14 @@ class SaveFeedbackTest {
         // earlier: the switch is clipped again, and a tap aimed at it lands somewhere else (#391,
         // #417). So press Done first, as a person does (it drops the focus, so nothing scrolls back),
         // and tap only a switch that is on screen, until the switch itself says it is on.
-        rule.onAllNodes(hasSetTextAction())[0].performImeAction()
+        finishAmountEditing()
         fun isOn() = rule.onNode(repeat).fetchSemanticsNode().config
             .getOrNull(SemanticsProperties.ToggleableState) == ToggleableState.On
         rule.waitUntil(timeoutMillis = 20_000) {
-            if (!isOn()) runCatching { rule.onNode(repeat).performScrollTo().assertIsDisplayed().performClick() }
+            if (!isOn()) runCatching {
+                rule.onNode(repeat).performScrollTo().assertIsDisplayed()
+                    .performSemanticsAction(SemanticsActions.OnClick)
+            }
             rule.waitForIdle()
             isOn()
         }
@@ -236,13 +243,13 @@ class SaveFeedbackTest {
             rule.onNode(add).performClick()
             rule.waitForIdle()
             rule.onAllNodes(hasSetTextAction())[0].performTextInput("12.50")
-            rule.waitForIdle()
+            finishAmountEditing()
             rule.mainClock.autoAdvance = false
             // The sheet is its own window, whose ComposeView re-provides LocalContext, so the locale
             // override stops at it: its save button keeps the device-language label. The snackbar
             // under review lives in the main window and is localized.
             rule.onNode(hasContentDescription(base.getString(R.string.add_transaction)) and hasClickAction())
-                .performClick()
+                .assertIsDisplayed().assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
             val saved = hasText(localized.getString(R.string.transaction_saved))
             val deadline = System.currentTimeMillis() + 20_000
             while (rule.onAllNodes(saved).fetchSemanticsNodes().isEmpty() && System.currentTimeMillis() < deadline) {
@@ -258,6 +265,14 @@ class SaveFeedbackTest {
             rule.mainClock.advanceTimeBy(6_000) // past the snackbar's lifetime before the next cell
         }
         rule.mainClock.autoAdvance = true
+    }
+
+    private fun finishAmountEditing() {
+        val amount = rule.onAllNodes(hasSetTextAction())[0]
+        if (amount.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Focused) == true) {
+            amount.performImeAction()
+            rule.waitForIdle()
+        }
     }
 
     /**

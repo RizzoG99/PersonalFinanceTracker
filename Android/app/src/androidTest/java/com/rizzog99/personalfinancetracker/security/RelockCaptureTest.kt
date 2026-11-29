@@ -19,6 +19,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
@@ -170,7 +172,7 @@ class RelockCaptureTest {
 
         val add = hasContentDescription(string(R.string.add_transaction, locale)) and hasClickAction()
         rule.waitUntil(DEADLINE) { rule.onAllNodes(add).fetchSemanticsNodes().size == 1 }
-        rule.onNode(add).performClick()
+        rule.onNode(add).assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
         runCatching {
             rule.waitUntil(DEADLINE) { rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size == 2 }
         }.onFailure {

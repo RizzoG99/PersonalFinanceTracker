@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -215,7 +216,10 @@ class ForegroundRelockTest {
         rule.onAllNodes(hasSetTextAction())[0].performTextInput("12,50")
         val note = hasSetTextAction() and hasText(string(R.string.note))
         rule.onNode(note).performClick()
-        rule.onNode(note).performTextInput("Coffee")
+        val focusedNote = note and SemanticsMatcher.expectValue(SemanticsProperties.Focused, true)
+        rule.waitUntil(DEADLINE) { rule.onAllNodes(focusedNote).fetchSemanticsNodes().size == 1 }
+        rule.onNode(focusedNote).performTextReplacement("Coffee")
+        rule.waitUntil(DEADLINE) { editableText(1) == "Coffee" }
         rule.waitUntil(DEADLINE) { imeWindowShown() }
         // One real key event before leaving, so the field's input session is the one key events reach.
         // In this harness `input text` lands only after `performTextInput` has started that session;
@@ -228,6 +232,7 @@ class ForegroundRelockTest {
         var draft = "Coffee"
         rule.waitUntil(4 * DEADLINE) {
             instrumentation.uiAutomation.runCatching { waitForIdle(500, 5_000) }
+            shell("input keyevent KEYCODE_MOVE_END")
             shell("input text X")
             runCatching { rule.waitUntil(5_000) { editableText(1) != "Coffee" } }
             instrumentation.uiAutomation.runCatching { waitForIdle(500, 5_000) } // a late key lands here
