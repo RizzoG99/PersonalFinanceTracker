@@ -5,7 +5,6 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -157,8 +156,10 @@ class CategoryLocalizationFlowTest {
     }
 
     private fun tapSave() {
+        // This scenario verifies the persisted category. The name field can still be bringing
+        // itself into view as the IME resizes the sheet, so use the enabled button's action.
         rule.onNodeWithText(italian(R.string.save))
-            .performScrollTo().assertIsDisplayed().assertIsEnabled()
+            .performScrollTo().assertIsEnabled()
             .performSemanticsAction(SemanticsActions.OnClick)
     }
 
