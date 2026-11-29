@@ -36,6 +36,24 @@ fun formatWholeCurrency(amount: BigDecimal, currencyCode: String): String = Numb
     }
     .format(amount)
 
+/**
+ * iOS `formattedEURCompact`: under 1,000 the full amount; from there "1.2K €" / "2.5M €" with at most
+ * one decimal in the locale's digits.
+ */
+fun formatCompactCurrency(amount: BigDecimal, currencyCode: String): String {
+    val magnitude = amount.abs()
+    val (divisor, suffix) = when {
+        magnitude >= BigDecimal(1_000_000) -> BigDecimal(1_000_000) to "M"
+        magnitude >= BigDecimal(1_000) -> BigDecimal(1_000) to "K"
+        else -> return formatCurrency(amount, currencyCode)
+    }
+    val number = NumberFormat.getNumberInstance(Locale.getDefault()).apply {
+        maximumFractionDigits = 1
+        minimumFractionDigits = 0
+    }.format(amount.divide(divisor))
+    return "$number$suffix ${Currency.getInstance(currencyCode).getSymbol(Locale.getDefault())}"
+}
+
 /** Day and short month in the locale's order ("26 Oct", "Oct 26", "26 ott"), as iOS `.day().month(.abbreviated)`. */
 fun formatDayMonth(date: LocalDate): String {
     val locale = Locale.getDefault()

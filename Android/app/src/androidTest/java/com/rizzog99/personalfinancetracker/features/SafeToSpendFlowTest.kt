@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasTestTag
 import com.rizzog99.personalfinancetracker.features.home.SAFE_TO_SPEND_BREAKDOWN_TAG
 import com.rizzog99.personalfinancetracker.features.home.SAFE_TO_SPEND_HERO_TAG
 import com.rizzog99.personalfinancetracker.features.home.SAFE_TO_SPEND_WHAT_IF_TAG
+import com.rizzog99.personalfinancetracker.features.home.THIS_CYCLE_CARD_TAG
 import com.rizzog99.personalfinancetracker.ui.formatters.formatWholeCurrency
 import java.math.RoundingMode
 import androidx.compose.ui.test.hasClickAction
@@ -111,9 +112,9 @@ class SafeToSpendFlowTest {
         waitFor { exists(hero and hasText(euro("750"))) }
         assertEquals(true, exists(hero and hasText(perDayLine("750"))))
         assertFalse("Total balance is replaced", exists(hasText("Total balance")))
-        assertFalse("the hero no longer sums history", exists(hasText(euro("800"))))
-        // Income/expense tiles stay until #299 (D-07).
-        assertEquals(true, exists(hasText(string(R.string.filter_income))))
+        assertFalse("the hero no longer sums history", exists(hero and hasText(euro("800"))))
+        // #299: the cycle figures moved to the This cycle card (Saved = 1000 − 200).
+        assertEquals(true, exists(hasTestTag(THIS_CYCLE_CARD_TAG) and hasText(euro("800"))))
 
         tap(hasText(string(R.string.safe_to_spend_how)) and hasClickAction())
         waitFor { exists(inBreakdown(string(R.string.safe_to_spend_still_available))) }
@@ -220,7 +221,7 @@ class SafeToSpendFlowTest {
 
         rule.onNode(hasContentDescription(string(R.string.back)) and hasClickAction()).performClick()
         // 1000 − 200 − 20 % of 1000.
-        waitFor { exists(hasText(euro("600"))) }
+        waitFor { exists(hero and hasText(euro("600"))) }
     }
 
     @Test

@@ -18,4 +18,21 @@ class FinanceFormattersTest {
             Locale.setDefault(originalLocale)
         }
     }
+
+    @Test
+    fun formatsCompactCycleAmountsAtThousandsAndMillionsThresholds() {
+        val originalLocale = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.US)
+            assertEquals("€999.50", formatCompactCurrency(BigDecimal("999.50"), "EUR"))
+            assertEquals("1K €", formatCompactCurrency(BigDecimal("1000"), "EUR"))
+            assertEquals("1.2K €", formatCompactCurrency(BigDecimal("1234"), "EUR"))
+            assertEquals("1M €", formatCompactCurrency(BigDecimal("1000000"), "EUR"))
+            assertEquals("2.5M €", formatCompactCurrency(BigDecimal("2500000"), "EUR"))
+            Locale.setDefault(Locale.ITALY)
+            assertEquals("1,2K €", formatCompactCurrency(BigDecimal("1234"), "EUR"))
+        } finally {
+            Locale.setDefault(originalLocale)
+        }
+    }
 }

@@ -4,6 +4,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTestTag
+import com.rizzog99.personalfinancetracker.features.home.SAFE_TO_SPEND_HERO_TAG
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -71,8 +73,10 @@ class SafeToSpendRecreationTest {
         rule.onNode(hasContentDescription(string(R.string.settings_title)) and hasClickAction()).performClick()
         val minus = hasContentDescription(string(R.string.decrease_safety_buffer))
         waitFor { exists(hasText(string(R.string.safety_buffer_value, 5))) }
-        repeat(5) { rule.onNode(minus).performScrollTo().performClick() }
-        waitFor { exists(hasText(string(R.string.safety_buffer_value, 0))) }
+        for (value in 4 downTo 0) {
+            rule.onNode(minus).performScrollTo().performClick()
+            waitFor { exists(hasText(string(R.string.safety_buffer_value, value))) }
+        }
 
         rule.activityRule.scenario.recreate()
 
@@ -80,6 +84,6 @@ class SafeToSpendRecreationTest {
         waitFor { exists(hasText(string(R.string.safety_buffer_value, 0))) }
         rule.onNode(hasContentDescription(string(R.string.back)) and hasClickAction()).performClick()
         // 1000 − 200 with no buffer.
-        waitFor { exists(hasText(euro("800"))) }
+        waitFor { exists(hasTestTag(SAFE_TO_SPEND_HERO_TAG) and hasText(euro("800"))) }
     }
 }

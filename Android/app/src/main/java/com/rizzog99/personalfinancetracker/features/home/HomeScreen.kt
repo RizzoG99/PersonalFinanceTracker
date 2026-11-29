@@ -1,5 +1,6 @@
 package com.rizzog99.personalfinancetracker.features.home
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,8 +19,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowDownward
-import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
@@ -35,9 +34,19 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.rememberModalBottomSheetState
+import com.rizzog99.personalfinancetracker.domain.dashboard.CycleSummary
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -57,13 +66,10 @@ import com.rizzog99.personalfinancetracker.ui.components.FinanceCard
 import com.rizzog99.personalfinancetracker.ui.components.LoadingState
 import com.rizzog99.personalfinancetracker.ui.components.MainTopBar
 import com.rizzog99.personalfinancetracker.ui.components.categoryIconFor
-import com.rizzog99.personalfinancetracker.ui.formatters.formatCurrency
-import com.rizzog99.personalfinancetracker.ui.formatters.formatPeriod
 import com.rizzog99.personalfinancetracker.ui.formatters.formatSignedCurrency
 import com.rizzog99.personalfinancetracker.ui.theme.LocalFinanceExtendedColors
 import com.rizzog99.personalfinancetracker.ui.components.categoryDisplayName
 import androidx.compose.ui.text.font.FontWeight
-import java.math.BigDecimal
 import java.time.LocalTime
 import kotlinx.coroutines.launch
 
@@ -95,6 +101,10 @@ fun HomeScreen(
     }
     val hideBalance by application.preferencesRepository.hideBalance.collectAsState(initial = false)
     val scope = rememberCoroutineScope()
+    var forecastOpen by rememberSaveable { mutableStateOf(false) }
+    // The shell's own breakpoint (PersonalFinanceNavHost): wide layouts open the forecast beside Home.
+    val isWide = LocalConfiguration.current.screenWidthDp >= 840
+    BackHandler(enabled = isWide && forecastOpen) { forecastOpen = false }
 
     // Same path as the Settings switch, so the prompt schedules at the stored time too.
     val setDailyReminderEnabled = rememberDailyReminderEnabler(application)
@@ -131,17 +141,89 @@ fun HomeScreen(
                 onRetry = viewModel::retry,
                 modifier = Modifier.padding(innerPadding).fillMaxSize(),
             )
-            else -> HomeContent(
-                state = state,
-                hideBalance = hideBalance,
-                onViewActivity = onViewActivity,
-                onSetDailyReminder = onSetDailyReminder,
-                onDismissPrompt = {
-                    scope.launch { application.preferencesRepository.setPulsePromptDismissed(true) }
-                },
-                modifier = Modifier.padding(innerPadding),
-            )
+            else -> {
+                val content: @Composable (Modifier) -> Unit = { contentModifier ->
+                    HomeContent(
+                        state = state,
+                        hideBalance = hideBalance,
+                        onViewActivity = onViewActivity,
+                        onSetDailyReminder = onSetDailyReminder,
+                        onDismissPrompt = {
+                            scope.launch { application.preferencesRepository.setPulsePromptDismissed(true) }
+                        },
+                        onOpenForecast = { forecastOpen = true },
+                        modifier = contentModifier,
+                    )
+                }
+                val summary = state.cycleSummary
+                val today = state.today
+                // Nothing left to forecast (e.g. the cycle's rows were deleted): close it.
+                androidx.compose.runtime.LaunchedEffect(summary == null) { if (summary == null) forecastOpen = false }
+                Row(Modifier.padding(innerPadding).fillMaxSize()) {
+                    content(Modifier.weight(1f))
+                    if (isWide && forecastOpen && summary != null && today != null) {
+                        VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        CycleForecastPanel(summary, today, state.currencyCode, hideBalance, onClose = { forecastOpen = false })
+                    }
+                }
+                if (!isWide && forecastOpen && summary != null && today != null) {
+                    CycleForecastSheet(summary, today, state.currencyCode, hideBalance, onDismiss = { forecastOpen = false })
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun CycleForecastPanel(
+    summary: CycleSummary,
+    today: java.time.LocalDate,
+    currencyCode: String,
+    hideAmounts: Boolean,
+    onClose: () -> Unit,
+) {
+    Column(Modifier.width(360.dp).fillMaxHeight()) {
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.this_cycle),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.close)) }
+        }
+        CycleForecastDetail(
+            summary, today, currencyCode, hideAmounts,
+            modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
+        )
+    }
+}
+
+/** Full height, as iOS's `.large` detent: at half height the category list sat below the fold. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CycleForecastSheet(
+    summary: CycleSummary,
+    today: java.time.LocalDate,
+    currencyCode: String,
+    hideAmounts: Boolean,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.this_cycle),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) }
+        }
+        CycleForecastDetail(
+            summary, today, currencyCode, hideAmounts,
+            modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp).padding(bottom = 24.dp),
+        )
     }
 }
 
@@ -152,10 +234,10 @@ private fun HomeContent(
     onViewActivity: () -> Unit,
     onSetDailyReminder: () -> Unit,
     onDismissPrompt: () -> Unit,
+    onOpenForecast: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val metrics = requireNotNull(state.metrics)
-    val period = requireNotNull(state.period)
     val pulseMetrics = requireNotNull(state.pulseMetrics)
     val greeting = when (LocalTime.now().hour) {
         in 5..11 -> R.string.greeting_morning
@@ -180,14 +262,9 @@ private fun HomeContent(
             hideAmounts = hideBalance,
             hasTransactions = state.hasTransactions,
         )
-        // ponytail: interim until #299's This cycle card replaces these tiles (D-07).
-        CycleTilesCard(
-            periodLabel = formatPeriod(period.start, period.endInclusive),
-            income = metrics.periodIncome,
-            expenses = metrics.periodExpenses,
-            currencyCode = state.currencyCode,
-            hideBalance = hideBalance,
-        )
+        state.cycleSummary?.let { summary ->
+            ThisCycleCard(summary, state.currencyCode, hideBalance, onOpen = onOpenForecast)
+        }
         FinancialPulseCard(
             metrics = pulseMetrics,
             dailyReminderEnabled = state.dailyReminderEnabled,
@@ -214,110 +291,6 @@ private fun HomeContent(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun CycleTilesCard(
-    periodLabel: String,
-    income: java.math.BigDecimal,
-    expenses: java.math.BigDecimal,
-    currencyCode: String,
-    hideBalance: Boolean,
-) {
-    val useVerticalStats = LocalDensity.current.fontScale >= 1.3f
-    FinanceCard {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = periodLabel,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (useVerticalStats) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PeriodStats(
-                        income = income,
-                        expenses = expenses,
-                        currencyCode = currencyCode,
-                        hideBalance = hideBalance,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            } else {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PeriodStats(
-                        income = income,
-                        expenses = expenses,
-                        currencyCode = currencyCode,
-                        hideBalance = hideBalance,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PeriodStats(
-    income: BigDecimal,
-    expenses: BigDecimal,
-    currencyCode: String,
-    hideBalance: Boolean,
-    modifier: Modifier,
-) {
-    val placeholder = stringResource(R.string.balance_hidden_placeholder)
-    FinancialStat(
-        modifier = modifier,
-        label = stringResource(R.string.filter_income),
-        value = if (hideBalance) placeholder else formatSignedCurrency(income, currencyCode),
-        contentColor = LocalFinanceExtendedColors.current.positive,
-        containerColor = LocalFinanceExtendedColors.current.positiveContainer,
-        icon = { Icon(Icons.Outlined.ArrowDownward, contentDescription = null, modifier = Modifier.size(18.dp)) },
-    )
-    FinancialStat(
-        modifier = modifier,
-        label = stringResource(R.string.filter_expense),
-        value = when {
-            hideBalance -> placeholder
-            expenses.signum() == 0 -> formatCurrency(BigDecimal.ZERO, currencyCode)
-            else -> formatSignedCurrency(expenses.negate(), currencyCode)
-        },
-        contentColor = LocalFinanceExtendedColors.current.negative,
-        containerColor = LocalFinanceExtendedColors.current.negativeContainer,
-        valueColor = if (expenses.signum() == 0) MaterialTheme.colorScheme.onSurfaceVariant else LocalFinanceExtendedColors.current.negative,
-        icon = { Icon(Icons.Outlined.ArrowUpward, contentDescription = null, modifier = Modifier.size(18.dp)) },
-    )
-}
-
-@Composable
-private fun FinancialStat(
-    label: String,
-    value: String,
-    contentColor: androidx.compose.ui.graphics.Color,
-    containerColor: androidx.compose.ui.graphics.Color,
-    valueColor: androidx.compose.ui.graphics.Color = contentColor,
-    icon: @Composable () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val shape = RoundedCornerShape(20.dp)
-    Column(
-        modifier = modifier
-            .background(containerColor, shape)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            androidx.compose.runtime.CompositionLocalProvider(
-                androidx.compose.material3.LocalContentColor provides contentColor,
-                content = icon,
-            )
-            Text(label, style = MaterialTheme.typography.titleSmall, color = contentColor)
-        }
-        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = valueColor)
     }
 }
 
