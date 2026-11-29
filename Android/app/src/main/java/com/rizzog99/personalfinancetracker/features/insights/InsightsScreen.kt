@@ -27,10 +27,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.ArrowDownward
-import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Equalizer
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DocumentScanner
 import androidx.compose.material.icons.outlined.Edit
@@ -52,7 +49,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -384,10 +380,7 @@ private fun InsightsContent(
         contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        // D-06: Pace stays until #299 moves it to Home. Then iOS's order: Breakdown, Health Score.
-        item {
-            PaceCard(state.paceInsight)
-        }
+        // iOS order: Breakdown, Health Score. Spending pace moved to Home's This cycle card (#299).
         item {
             BreakdownExplorerSection(state, actions)
         }
@@ -543,45 +536,6 @@ private fun GoalCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.Bold,
                 )
-            }
-        }
-    }
-}
-
-@Composable
-private fun PaceCard(insight: PaceInsight) {
-    data class PaceStyle(val icon: androidx.compose.ui.graphics.vector.ImageVector, val title: String, val detail: String, val color: Color)
-
-    val style = when (insight.direction) {
-        PaceDirection.UP -> PaceStyle(Icons.Outlined.ArrowUpward, stringResource(R.string.pace_watch), stringResource(R.string.pace_watch_detail), LocalFinanceExtendedColors.current.negative)
-        PaceDirection.DOWN -> PaceStyle(Icons.Outlined.ArrowDownward, stringResource(R.string.pace_under), stringResource(R.string.pace_under_detail), LocalFinanceExtendedColors.current.positive)
-        PaceDirection.FLAT -> PaceStyle(Icons.Outlined.Equalizer, stringResource(R.string.pace_on_track), stringResource(R.string.pace_on_track_detail), MaterialTheme.colorScheme.primary)
-        PaceDirection.BUILDING -> PaceStyle(Icons.Outlined.Equalizer, stringResource(R.string.pace_building), stringResource(R.string.pace_building_detail), MaterialTheme.colorScheme.primary)
-    }
-    FinanceCard {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(20.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Icon(style.icon, null, tint = style.color, modifier = Modifier.size(32.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(style.title, style = MaterialTheme.typography.titleLarge)
-                Text(style.detail, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            insight.percent?.let {
-                Surface(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp)),
-                    color = style.color.copy(alpha = 0.15f),
-                ) {
-                    Text(
-                        stringResource(R.string.pace_percent, it),
-                        color = style.color,
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    )
-                }
             }
         }
     }

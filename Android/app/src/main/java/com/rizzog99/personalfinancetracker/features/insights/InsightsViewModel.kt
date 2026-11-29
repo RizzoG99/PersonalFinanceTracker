@@ -48,8 +48,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
 data class GoalProgress(val goal: FinanceGoal, val currentAmount: BigDecimal)
-data class PaceInsight(val direction: PaceDirection, val percent: Int? = null)
-enum class PaceDirection { UP, DOWN, FLAT, BUILDING }
 
 data class InsightsUiState(
     val isLoading: Boolean = true,
@@ -60,7 +58,6 @@ data class InsightsUiState(
     val income: BigDecimal = BigDecimal.ZERO,
     val expenses: BigDecimal = BigDecimal.ZERO,
     val goals: List<GoalProgress> = emptyList(),
-    val paceInsight: PaceInsight = PaceInsight(PaceDirection.BUILDING),
     /** iOS `FinancialHealthService` (#304); null without activity in the six-cycle window. */
     val health: HealthScore? = null,
     val ignoreSubscriptions: Boolean = false,
@@ -151,10 +148,6 @@ class InsightsViewModel(
     ) { transactions, goals, (payCycleStartDay, currencyCode, ignoreSubscriptions), categories ->
         val period = PayCycleService.currentFinancialMonth(payCycleStartDay, clock)
         val periodTransactions = transactions.filter { it.timestamp.atZone(zoneId).toLocalDate() in period }
-        val expenseTransactions = transactions.filter { it.amount < BigDecimal.ZERO && !it.isGoalTransfer }
-        val previousPeriod = PayCycleService.financialMonthContaining(period.start.minusDays(1), payCycleStartDay)
-        val currentSpend = expenseTransactions.inPeriod(period, zoneId)
-        val previousSpend = expenseTransactions.inPeriod(previousPeriod, zoneId)
         InsightsUiState(
             isLoading = false,
             period = period,
@@ -171,7 +164,6 @@ class InsightsViewModel(
                         .fold(BigDecimal.ZERO) { total, transaction -> total + transaction.amount.abs() },
                 )
             },
-            paceInsight = paceInsight(currentSpend, previousSpend),
             ignoreSubscriptions = ignoreSubscriptions,
             payCycleStartDay = payCycleStartDay,
             firstTransaction = transactions.minOfOrNull { it.timestamp },
@@ -272,20 +264,6 @@ class InsightsViewModel(
             )
         }
         onFinished(result.isSuccess)
-    }
-}
-
-private fun List<FinanceTransaction>.inPeriod(period: FinancialPeriod, zoneId: ZoneId) =
-    asSequence().filter { it.timestamp.atZone(zoneId).toLocalDate() in period }
-        .fold(BigDecimal.ZERO) { total, transaction -> total + transaction.amount.abs() }
-
-private fun paceInsight(current: BigDecimal, previous: BigDecimal): PaceInsight {
-    if (previous <= BigDecimal.ZERO) return PaceInsight(PaceDirection.BUILDING)
-    val percent = current.subtract(previous).abs().multiply(BigDecimal(100)).divide(previous, 0, java.math.RoundingMode.DOWN).toInt()
-    return when {
-        current < previous.multiply(BigDecimal("0.95")) -> PaceInsight(PaceDirection.DOWN, percent)
-        current > previous.multiply(BigDecimal("1.10")) -> PaceInsight(PaceDirection.UP, percent)
-        else -> PaceInsight(PaceDirection.FLAT)
     }
 }
 

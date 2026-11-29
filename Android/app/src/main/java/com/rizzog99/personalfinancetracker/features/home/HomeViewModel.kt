@@ -10,6 +10,8 @@ import com.rizzog99.personalfinancetracker.data.repository.TransactionRepository
 import com.rizzog99.personalfinancetracker.domain.category.FinanceCategory
 import com.rizzog99.personalfinancetracker.domain.dashboard.DashboardMetrics
 import com.rizzog99.personalfinancetracker.domain.dashboard.DashboardMetricsCalculator
+import com.rizzog99.personalfinancetracker.domain.dashboard.CycleSummary
+import com.rizzog99.personalfinancetracker.domain.dashboard.CycleSummaryCalculator
 import com.rizzog99.personalfinancetracker.domain.dashboard.SafeToSpend
 import com.rizzog99.personalfinancetracker.domain.dashboard.SafeToSpendCalculator
 import com.rizzog99.personalfinancetracker.domain.paycycle.FinancialPeriod
@@ -54,6 +56,8 @@ data class HomeUiState(
     /** The day [safeToSpend] was worked out for: per-day figures count from it. */
     val today: LocalDate? = null,
     val hasTransactions: Boolean = false,
+    /** Home's This cycle card (#299); null when the cycle has nothing recorded. */
+    val cycleSummary: CycleSummary? = null,
 )
 
 private data class HomePreferences(
@@ -117,6 +121,7 @@ class HomeViewModel(
             bufferPercent = prefs.bufferPercent,
             today = today,
             hasTransactions = transactions.isNotEmpty(),
+            cycleSummary = CycleSummaryCalculator.compute(transactions, prefs.payCycleStartDay, prefs.currencyCode, now, zoneId),
         )
     }
 
