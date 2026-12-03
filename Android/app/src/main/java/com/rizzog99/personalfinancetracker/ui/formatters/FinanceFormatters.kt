@@ -21,14 +21,14 @@ fun formatSignedCurrency(amount: BigDecimal, currencyCode: String): String {
     return sign + WORD_JOINER + formatter.format(amount.abs())
 }
 
-fun formatCurrency(amount: BigDecimal, currencyCode: String): String = NumberFormat
-    .getCurrencyInstance(Locale.getDefault())
+fun formatCurrency(amount: BigDecimal, currencyCode: String, locale: Locale = Locale.getDefault()): String = NumberFormat
+    .getCurrencyInstance(locale)
     .apply { currency = Currency.getInstance(currencyCode) }
     .format(amount)
 
 /** Whole units, e.g. Safe to Spend's per-day figure (`€269`), as iOS `.precision(.fractionLength(0))`. */
-fun formatWholeCurrency(amount: BigDecimal, currencyCode: String): String = NumberFormat
-    .getCurrencyInstance(Locale.getDefault())
+fun formatWholeCurrency(amount: BigDecimal, currencyCode: String, locale: Locale = Locale.getDefault()): String = NumberFormat
+    .getCurrencyInstance(locale)
     .apply {
         currency = Currency.getInstance(currencyCode)
         maximumFractionDigits = 0
