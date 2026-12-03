@@ -1,5 +1,7 @@
 package com.rizzog99.personalfinancetracker.features
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -10,6 +12,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -207,7 +210,10 @@ class GoalProjectionFlowTest {
     }
 
     private fun dismissDetail() {
-        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("input keyevent KEYCODE_BACK").close()
+        // On API 26, Back can dismiss the keyboard while the goal sheet stays open.
+        // The modal handle exposes its own dismiss action to accessibility services.
+        rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
+            .performSemanticsAction(SemanticsActions.Dismiss)
         rule.waitUntil(20_000) { rule.onAllNodes(hasTestTag("goal-detail")).fetchSemanticsNodes().isEmpty() }
     }
 
