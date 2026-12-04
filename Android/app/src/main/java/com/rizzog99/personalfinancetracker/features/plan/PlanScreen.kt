@@ -57,6 +57,7 @@ import com.rizzog99.personalfinancetracker.domain.recurrence.upcomingTotals
 import com.rizzog99.personalfinancetracker.features.insights.GoalSheetsHost
 import com.rizzog99.personalfinancetracker.features.insights.GoalsBlock
 import com.rizzog99.personalfinancetracker.features.insights.InsightsViewModel
+import com.rizzog99.personalfinancetracker.features.insights.RefreshNowOnResume
 import com.rizzog99.personalfinancetracker.features.insights.rememberGoalSheets
 import com.rizzog99.personalfinancetracker.ui.components.ErrorState
 import com.rizzog99.personalfinancetracker.ui.components.FinanceCard
@@ -138,7 +139,7 @@ class PlanViewModel(
 }
 
 @Composable
-private fun insightsViewModel(): InsightsViewModel {
+private fun insightsViewModel(clock: Clock): InsightsViewModel {
     val application = LocalContext.current.applicationContext as PersonalFinanceApplication
     // ponytail: goals and their actions still live on InsightsViewModel (D-06); split them out if
     // Insights' extra work here ever shows up in a profile.
@@ -148,6 +149,8 @@ private fun insightsViewModel(): InsightsViewModel {
             application.goalRepository,
             application.preferencesRepository,
             application.categoryRepository,
+            clock = clock,
+            goalRules = application.recurrenceRepository.observeAll(),
         ),
     )
 }
@@ -165,10 +168,12 @@ fun PlanScreen(
     onEditRule: (String) -> Unit,
     onAddRule: () -> Unit,
     onOpenBudgets: () -> Unit,
+    goalClock: Clock = Clock.systemDefaultZone(),
 ) {
     val application = LocalContext.current.applicationContext as PersonalFinanceApplication
     val viewModel: PlanViewModel = viewModel(factory = PlanViewModel.factory(application))
-    val goalsViewModel = insightsViewModel()
+    val goalsViewModel = insightsViewModel(goalClock)
+    RefreshNowOnResume(goalsViewModel)
     val state by viewModel.uiState.collectAsState()
     val goalsState by goalsViewModel.uiState.collectAsState()
     val sheets = rememberGoalSheets()
@@ -225,8 +230,14 @@ fun PlanScreen(
 
 /** The wide layout's Goals destination (iPad `IPadGoalsView`): Plan's goals block on its own. */
 @Composable
-fun GoalsScreen(isDarkTheme: Boolean, onToggleTheme: () -> Unit, onOpenSettings: () -> Unit) {
-    val goalsViewModel = insightsViewModel()
+fun GoalsScreen(
+    isDarkTheme: Boolean,
+    onToggleTheme: () -> Unit,
+    onOpenSettings: () -> Unit,
+    goalClock: Clock = Clock.systemDefaultZone(),
+) {
+    val goalsViewModel = insightsViewModel(goalClock)
+    RefreshNowOnResume(goalsViewModel)
     val goalsState by goalsViewModel.uiState.collectAsState()
     val sheets = rememberGoalSheets()
     val snackbarHostState = remember { SnackbarHostState() }

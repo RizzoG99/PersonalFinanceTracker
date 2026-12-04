@@ -28,9 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DocumentScanner
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
@@ -45,7 +43,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -85,7 +82,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rizzog99.personalfinancetracker.PersonalFinanceApplication
@@ -195,7 +191,7 @@ fun InsightsScreen(
  * re-read "now" for the explorer, the score and its daily snapshot.
  */
 @Composable
-private fun RefreshNowOnResume(viewModel: InsightsViewModel) {
+internal fun RefreshNowOnResume(viewModel: InsightsViewModel) {
     val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
     androidx.compose.runtime.DisposableEffect(lifecycleOwner, viewModel) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
@@ -285,6 +281,8 @@ internal fun GoalsBlock(state: InsightsUiState, sheets: GoalSheets) {
     GoalsSection(
         goals = state.goals,
         currencyCode = state.currencyCode,
+        now = state.now,
+        zone = state.zoneId,
         onAddGoal = { sheets.creating = true },
         onSelectGoal = { sheets.selectedId = it.goal.id },
     )
@@ -338,6 +336,8 @@ internal fun GoalSheetsHost(
         GoalDetailSheet(
             progress = progress,
             currencyCode = state.currencyCode,
+            now = state.now,
+            zone = state.zoneId,
             onDismiss = { sheets.selectedId = null },
             onEdit = {
                 sheets.selectedId = null
@@ -395,6 +395,8 @@ private fun InsightsContent(
 private fun GoalsSection(
     goals: List<GoalProgress>,
     currencyCode: String,
+    now: Instant,
+    zone: ZoneId,
     onAddGoal: () -> Unit,
     onSelectGoal: (GoalProgress) -> Unit,
 ) {
@@ -448,95 +450,7 @@ private fun GoalsSection(
                 }
             }
         } else {
-            goals.chunked(2).forEach { row ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    row.forEach { progress ->
-                        GoalCard(
-                            progress = progress,
-                            currencyCode = currencyCode,
-                            modifier = Modifier.weight(1f),
-                            onClick = { onSelectGoal(progress) },
-                        )
-                    }
-                    if (row.size == 1) {
-                        Spacer(Modifier.weight(1f))
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun GoalCard(
-    progress: GoalProgress,
-    currencyCode: String,
-    modifier: Modifier,
-    onClick: () -> Unit,
-) {
-    val accent = goalColor(progress.goal.colorToken)
-    val fraction = (progress.currentAmount / progress.goal.targetAmount)
-        .coerceIn(BigDecimal.ZERO, BigDecimal.ONE)
-        .toFloat()
-    val daysLeft = progress.goal.deadline?.let {
-        ChronoUnit.DAYS.between(LocalDate.now(), it.atZone(ZoneId.systemDefault()).toLocalDate()).coerceAtLeast(0)
-    }
-    FinanceCard(
-        modifier = modifier
-            .clickable(role = Role.Button, onClick = onClick),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(categoryIconFor(progress.goal.iconToken), null, tint = accent)
-                Spacer(Modifier.weight(1f))
-                daysLeft?.let {
-                    Text(
-                        stringResource(R.string.goal_days_left, it),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.outline,
-                    )
-                }
-            }
-            Text(progress.goal.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
-            FlatProgressTrack(
-                fraction = fraction,
-                color = accent,
-                modifier = Modifier.fillMaxWidth().height(6.dp),
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    formatCurrency(progress.currentAmount, currencyCode),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = accent,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                )
-                Text(
-                    " / ",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    formatCurrency(progress.goal.targetAmount, currencyCode),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    "${(fraction * 100).toInt()}%",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
+            GoalGrid(goals, currencyCode, now.atZone(zone).toLocalDate(), zone, onSelectGoal)
         }
     }
 }
@@ -549,7 +463,7 @@ private fun GoalCard(
  * breakdown), matching the design's plain `ProgressTrack` component.
  */
 @Composable
-private fun FlatProgressTrack(
+internal fun FlatProgressTrack(
     fraction: Float,
     color: Color,
     modifier: Modifier = Modifier,
@@ -807,70 +721,28 @@ private fun GoalEditorSheet(goal: FinanceGoal?, onDismiss: () -> Unit, onSave: (
 private fun GoalDetailSheet(
     progress: GoalProgress,
     currencyCode: String,
+    now: Instant,
+    zone: ZoneId,
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onAddFunds: (BigDecimal, (Boolean) -> Unit) -> Unit,
 ) {
-    var contribution by remember { mutableStateOf("") }
-    var contributionFailed by remember { mutableStateOf(false) }
-    val parsedContribution = AmountInput.parse(contribution)
-    val accent = goalColor(progress.goal.colorToken)
-    val fraction = (progress.currentAmount / progress.goal.targetAmount).coerceIn(BigDecimal.ZERO, BigDecimal.ONE).toFloat()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         ReleaseTextFocusWhileObscured()
-        Column(
-            modifier = Modifier.fillMaxWidth().coverWhenObscured().padding(horizontal = 24.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(categoryIconFor(progress.goal.iconToken), null, tint = accent, modifier = Modifier.size(28.dp))
-                Spacer(Modifier.width(12.dp))
-                Text(progress.goal.name, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f).semantics { heading() })
-                IconButton(onClick = onEdit) { Icon(Icons.Outlined.Edit, stringResource(R.string.edit_goal)) }
-                IconButton(onClick = onDelete) { Icon(Icons.Outlined.Delete, stringResource(R.string.delete_goal)) }
-            }
-            Text(
-                stringResource(
-                    R.string.goal_progress,
-                    formatCurrency(progress.currentAmount, currencyCode),
-                    formatCurrency(progress.goal.targetAmount, currencyCode),
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            FlatProgressTrack(
-                fraction = fraction,
-                color = accent,
-                modifier = Modifier.fillMaxWidth().height(6.dp),
-            )
-            OutlinedTextField(
-                value = contribution,
-                onValueChange = {
-                    contribution = AmountInput.sanitize(it)
-                    contributionFailed = false
-                },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.add_funds)) },
-                suffix = { Text(stringResource(R.string.currency_eur)) },
-                isError = contributionFailed,
-                supportingText = {
-                    if (contributionFailed) Text(stringResource(R.string.goal_fund_error))
-                },
-                singleLine = true,
-            )
-            Button(
-                onClick = {
-                    onAddFunds(requireNotNull(parsedContribution)) { saved ->
-                        if (saved) contribution = "" else contributionFailed = true
-                    }
-                },
-                enabled = parsedContribution != null && parsedContribution > BigDecimal.ZERO,
-                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-            ) { Text(stringResource(R.string.add_funds)) }
-        }
+        GoalDetailContent(
+            progress = progress,
+            currencyCode = currencyCode,
+            today = now.atZone(zone).toLocalDate(),
+            zone = zone,
+            onEdit = onEdit,
+            onDelete = onDelete,
+            onAddFunds = onAddFunds,
+            modifier = Modifier.coverWhenObscured().verticalScroll(rememberScrollState()).padding(24.dp),
+        )
     }
 }
 
@@ -907,7 +779,7 @@ private fun DeleteGoalDialog(goal: FinanceGoal, onDismiss: () -> Unit, onConfirm
 }
 
 @Composable
-private fun goalColor(token: String): Color {
+internal fun goalColor(token: String): Color {
     val extended = LocalFinanceExtendedColors.current
     return when (token) {
         "categoryGreen" -> extended.categoryGreen

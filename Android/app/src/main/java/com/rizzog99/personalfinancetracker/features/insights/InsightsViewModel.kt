@@ -10,7 +10,9 @@ import com.rizzog99.personalfinancetracker.data.repository.GoalRepository
 import com.rizzog99.personalfinancetracker.data.repository.TransactionRepository
 import com.rizzog99.personalfinancetracker.domain.category.FinanceCategory
 import com.rizzog99.personalfinancetracker.domain.goal.FinanceGoal
+import com.rizzog99.personalfinancetracker.domain.goal.GoalProjection
 import com.rizzog99.personalfinancetracker.domain.goal.NewGoal
+import com.rizzog99.personalfinancetracker.domain.goal.goalProjection
 import com.rizzog99.personalfinancetracker.domain.insights.ExplorerBreakdown
 import com.rizzog99.personalfinancetracker.domain.insights.ExplorerCalendar
 import com.rizzog99.personalfinancetracker.domain.insights.ExplorerGranularity
@@ -24,6 +26,7 @@ import com.rizzog99.personalfinancetracker.domain.insight.HealthScoreSnapshot
 import com.rizzog99.personalfinancetracker.data.repository.InsightRepository
 import com.rizzog99.personalfinancetracker.domain.paycycle.FinancialPeriod
 import com.rizzog99.personalfinancetracker.domain.paycycle.PayCycleService
+import com.rizzog99.personalfinancetracker.domain.recurrence.RecurrenceRule
 import com.rizzog99.personalfinancetracker.domain.transaction.FinanceTransaction
 import com.rizzog99.personalfinancetracker.domain.transaction.isGoalTransfer
 import java.math.BigDecimal
@@ -41,13 +44,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
-data class GoalProgress(val goal: FinanceGoal, val currentAmount: BigDecimal)
+data class GoalProgress(val goal: FinanceGoal, val projection: GoalProjection) {
+    val currentAmount: BigDecimal get() = projection.saved
+}
 
 data class InsightsUiState(
     val isLoading: Boolean = true,
@@ -90,6 +96,7 @@ class InsightsViewModel(
     private val zoneId: ZoneId = ZoneId.systemDefault(),
     /** Health Score history; null where nothing should be recorded (Plan's goals-only use). */
     private val insightRepository: InsightRepository? = null,
+    private val goalRules: Flow<List<RecurrenceRule>> = flowOf(emptyList()),
 ) : ViewModel() {
     /** See `HomeViewModel.retries` — same `flatMapLatest` guarantee (#111 AC-05). */
     private val retries = MutableStateFlow(0)
@@ -138,14 +145,14 @@ class InsightsViewModel(
 
     private fun insights(): Flow<InsightsUiState> = combine(
         transactionRepository.observeAll(),
-        goalRepository.observeAll(),
+        combine(goalRepository.observeAll(), goalRules) { goals, rules -> goals to rules },
         combine(
             preferencesRepository.payCycleStartDay,
             preferencesRepository.baseCurrency,
             preferencesRepository.healthScoreIgnoreSubscriptions,
         ) { day, currency, ignore -> Triple(day, currency, ignore) },
         categoryRepository.observeAll(),
-    ) { transactions, goals, (payCycleStartDay, currencyCode, ignoreSubscriptions), categories ->
+    ) { transactions, goalInputs, (payCycleStartDay, currencyCode, ignoreSubscriptions), categories ->
         val period = PayCycleService.currentFinancialMonth(payCycleStartDay, clock)
         val periodTransactions = transactions.filter { it.timestamp.atZone(zoneId).toLocalDate() in period }
         InsightsUiState(
@@ -156,27 +163,33 @@ class InsightsViewModel(
                 .fold(BigDecimal.ZERO) { total, transaction -> total + transaction.amount },
             expenses = periodTransactions.filter { it.amount < BigDecimal.ZERO }
                 .fold(BigDecimal.ZERO) { total, transaction -> total + transaction.amount.abs() },
-            goals = goals.map { goal ->
-                GoalProgress(
-                    goal = goal,
-                    currentAmount = transactions.asSequence()
-                        .filter { it.goalId == goal.id }
-                        .fold(BigDecimal.ZERO) { total, transaction -> total + transaction.amount.abs() },
-                )
-            },
             ignoreSubscriptions = ignoreSubscriptions,
             payCycleStartDay = payCycleStartDay,
             firstTransaction = transactions.minOfOrNull { it.timestamp },
             zoneId = zoneId,
             transactions = transactions,
             categories = categories,
-        )
-    }.combine(combine(selection, nowTicks, snapshots) { selection, _, history -> selection to history }) { state, (selection, history) ->
+        ) to goalInputs
+    }.combine(combine(selection, nowTicks, snapshots) { selection, _, history -> selection to history }) {
+            (state, goalInputs), (selection, history) ->
         // Inside the same flow as the reads, so a failure here lands in the error state below (#133).
         // One "now" for the explorer, the score and its snapshot, re-read on every foreground.
         val now = clock.instant()
         val calendar = calendar
+        val (goals, rules) = goalInputs
+        val contributionsByGoal = if (goals.isEmpty()) emptyMap() else
+            state.transactions.filter { it.goalId != null }.groupBy { it.goalId }
+        val rulesByGoal = rules.filter { it.goalId != null }.groupBy { it.goalId }
         state.copy(
+            goals = goals.map { goal ->
+                GoalProgress(
+                    goal,
+                    goalProjection(
+                        goal, contributionsByGoal[goal.id].orEmpty(), rulesByGoal[goal.id].orEmpty(),
+                        state.currencyCode, now, zoneId,
+                    ),
+                )
+            },
             health = computeHealthScore(
                 state.transactions, state.categories, state.payCycleStartDay, state.ignoreSubscriptions,
                 now.atZone(zoneId).toLocalDate(), zoneId,
@@ -227,9 +240,13 @@ class InsightsViewModel(
             categoryRepository: CategoryRepository,
             clock: Clock = Clock.systemDefaultZone(),
             insightRepository: InsightRepository? = null,
+            goalRules: Flow<List<RecurrenceRule>> = flowOf(emptyList()),
         ) = viewModelFactory {
             initializer {
-                InsightsViewModel(transactionRepository, goalRepository, preferencesRepository, categoryRepository, clock, clock.zone, insightRepository)
+                InsightsViewModel(
+                    transactionRepository, goalRepository, preferencesRepository, categoryRepository,
+                    clock, clock.zone, insightRepository, goalRules,
+                )
             }
         }
     }
@@ -252,7 +269,7 @@ class InsightsViewModel(
             transactionRepository.upsert(
                 FinanceTransaction(
                     id = UUID.randomUUID().toString(),
-                    timestamp = Instant.now(),
+                    timestamp = clock.instant(),
                     amount = amount.negate(),
                     note = "",
                     categoryLabel = "→ ${goal.name}",
@@ -263,6 +280,7 @@ class InsightsViewModel(
                 ),
             )
         }
+        result.exceptionOrNull()?.let(::rethrowIfCancelled)
         onFinished(result.isSuccess)
     }
 }
