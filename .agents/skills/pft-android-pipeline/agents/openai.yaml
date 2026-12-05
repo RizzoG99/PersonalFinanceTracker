@@ -1,5 +1,5 @@
 interface:
   display_name: "Android Task Pipeline"
-  short_description: "Android issue to parity verdict: one owner gate, red-first emulator tests"
+  short_description: "Continue Android work in the standalone repo and find the shared parity trackers"
 policy:
   allow_implicit_invocation: false
