@@ -4,6 +4,12 @@ A personal finance app for tracking income and expenses, understanding spending 
 
 **Requirements:** iOS 26+
 
+## Android and cross-platform parity
+
+Android development lives in the private [PersonalFinanceTracker-Android repository](https://github.com/RizzoG99/PersonalFinanceTracker-Android). Start with its [project context](https://github.com/RizzoG99/PersonalFinanceTracker-Android/blob/main/docs/android/project-context.md) for the checkout, CI and parity workflow.
+
+The [Android Native GitHub Project](https://github.com/users/RizzoG99/projects/3) tracks work across both repositories. This iOS repository hosts the [parity program and milestone trackers (#75)](https://github.com/RizzoG99/PersonalFinanceTracker/issues/75) and the [October 2026 drift tracker (#281)](https://github.com/RizzoG99/PersonalFinanceTracker/issues/281).
+
 ---
 
 ## Features
