@@ -140,6 +140,12 @@ struct ProfileView: View {
     private var securitySection: some View {
         Section {
             ProfileSecuritySection(viewModel: viewModel, selectedDetent: $selectedDetent, route: $route)
+            if let privacyPolicyURL = URL(string: "https://pft.gabrielerizzo.dev/privacy/ios") {
+                Link(destination: privacyPolicyURL) {
+                    Label("Privacy Policy", systemImage: "hand.raised")
+                }
+                .accessibilityIdentifier("settings.privacyPolicy")
+            }
         }
         .appFormSectionBackground()
     }

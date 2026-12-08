@@ -9101,6 +9101,16 @@
         }
       }
     },
+    "Privacy Policy" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informativa sulla privacy"
+          }
+        }
+      }
+    },
     "Previous field" : {
       "extractionState" : "manual",
       "localizations" : {
