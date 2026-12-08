@@ -128,7 +128,7 @@ If visual execution cannot be run, say so explicitly and leave the UI verificati
 
 ## Apple references
 
-Use the current Apple Human Interface Guidelines as the authority when this guide does not answer a platform question:
+Use the current Apple Human Interface Guidelines as the authority when this guide does not answer a platform question. If the `apple-design` skill is available, read the relevant page from its `references/hig/` and cite it as `file.md › Heading`; otherwise use the links below. This guide's app conventions still win over generic HIG advice.
 
 - [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/)
 - [Design principles](https://developer.apple.com/design/human-interface-guidelines/design-principles)
