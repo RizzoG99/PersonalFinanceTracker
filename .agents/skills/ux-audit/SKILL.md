@@ -31,6 +31,8 @@ Audit each screen individually, then the overall experience. Check:
 
 Flag outdated patterns, missing states, confusing terminology, unnecessary complexity, information overload, and missed simplifications.
 
+If the `apple-design` skill is available, read the HIG pages from its `references/hig/` that match what is on screen and cite them in **Why it hurts UX** as `file.md › Heading`. Mark any point no page covers as your judgment. App conventions in `swiftui-pro/references/design.md` win over generic HIG advice.
+
 ## Finding Format
 
 Use this block for each issue:
