@@ -76,6 +76,8 @@ final class TravelExpenseEditScenarioTests: ScenarioTestCase {
             XCTAssertTrue(name.waitForExistence(timeout: 5), "the editor is not the Hotel expense's")
             shoot(app, "S4")
         } else {
+            // At the largest text size an older iOS builds the row only once it is scrolled near.
+            scrollTo(app.buttons.matching(label(containing: trip)).firstMatch, in: app)
             openTrip(app, trip)
             openExpense(app)
             shoot(app, "S4")
