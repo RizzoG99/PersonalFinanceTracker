@@ -179,6 +179,16 @@ class ScenarioTestCase: XCTestCase {
         ("AddTransaction", "Dynamic Type font sizes are partially unsupported", ["Cancel"], 273),
         ("AddTransaction", "Text clipped", ["New Transaction"], 273),
         ("AddTransaction", "Dynamic Type font sizes are partially unsupported", ["Group a trip's expenses*"], 274),
+        // The form editing a trip's expense, over the trip (#469's S1 only, so the unnamed
+        // element can't hide one on another screen): the date and trip picker rows, the title,
+        // and on iPad light an element the audit doesn't name.
+        ("TripExpenseEditor", "Dynamic Type font sizes are partially unsupported", ["Date", "Choose which one"], 474),
+        ("TripExpenseEditor", "Text clipped", ["Edit Transaction"], 273),
+        ("IPadTripExpenseEditor", "Potentially inaccessible element", ["?"], 269),
+        // Unattributed, on some iPad runs only (#469's S2).
+        ("IPadTripDetail", "Potentially inaccessible element", ["?"], 269),
+        // The trip detail's toolbar button.
+        ("TravelDetail", "Dynamic Type font sizes are partially unsupported", ["Done"], 273),
 
         // Activity's Income / Expenses summary cards, found by #257's S2. Their totals are unsigned
         // ("€2,900.00") and move with the month the relative sample dates fall in; row amounts

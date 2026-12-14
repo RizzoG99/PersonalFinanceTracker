@@ -172,7 +172,8 @@ struct MainTabView: View {
                     ActivityView(
                         showingAddItemView: showingAddItemView,
                         onScanned: applyScan,
-                        showingTravelsView: $showingTravelsView
+                        showingTravelsView: $showingTravelsView,
+                        materializationService: materializationService
                     )
                         .payCycleAware { viewModel.load() }
                 }

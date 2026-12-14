@@ -3,6 +3,7 @@
 //  PersonalFinanceTraker
 //
 
+import SwiftData
 import SwiftUI
 
 /// The inside of a travel folder: what the trip cost, what is in it, and the fastest
@@ -10,19 +11,22 @@ import SwiftUI
 struct TravelDetailSheet: View {
     let travel: TravelSummary
     let members: [TransactionSnapshot]
+    let materializationService: RecurrenceMaterializationService
 
     let onAddExpense: () -> Void
-    let onSelect: (TransactionSnapshot) -> Void
     let onRemoveMember: (TransactionSnapshot) -> Void
     let onRename: (String, String) -> Void
     let onDelete: () -> Void
 
+    @Environment(TransactionListViewModel.self) private var viewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.categoryStyles) private var categoryStyles
     @AppStorage("app_base_currency") private var currencyCode = "EUR"
 
     @State private var showingRename = false
     @State private var showingDeleteConfirmation = false
+    /// Edited on top of this sheet: the shell's own edit sheet sits underneath it (#469).
+    @State private var editing: TransactionSnapshot?
 
     private var countLabel: String { TravelCountLabel.text(members.count) }
 
@@ -72,6 +76,12 @@ struct TravelDetailSheet: View {
             .sheet(isPresented: $showingRename) {
                 TravelFormSheet(name: travel.name, symbolName: travel.symbolName, isEditing: true, onSave: onRename)
             }
+            .sheet(item: $editing) { item in
+                NavigationStack {
+                    EditAddTransactionView(item, repo: viewModel.repo, materializationService: materializationService)
+                }
+                .presentationBackground { AppBackground() }
+            }
             // The folder is destructive, its contents are not — the message has to say so,
             // or "Delete" reads as "delete €400 of history".
             .confirmationDialog(
@@ -91,18 +101,20 @@ struct TravelDetailSheet: View {
     }
 
     private var totalCard: some View {
-        GlassCard {
+        // From the members, not `travel.total`: `travel` is a copy made when the trip was tapped.
+        let total = report.net
+        return GlassCard {
             VStack(spacing: 8) {
                 Text("Total")
                     .font(.subheadline)
                     .foregroundStyle(.textDim)
                 Text(
-                    travel.total,
+                    total,
                     format: .currency(code: currencyCode)
-                        .sign(strategy: travel.total == 0 ? .never : .always())
+                        .sign(strategy: total == 0 ? .never : .always())
                 )
                     .font(.title.bold())
-                    .foregroundStyle(travel.total == 0 ? Color.textMid : (travel.total > 0 ? .positive : .negative))
+                    .foregroundStyle(total == 0 ? Color.textMid : (total > 0 ? .positive : .negative))
                     .privacyBlur()
                 Text(countLabel)
                     .font(.caption)
@@ -249,7 +261,7 @@ struct TravelDetailSheet: View {
                     VStack(spacing: 8) {
                         ForEach(Array(members.enumerated()), id: \.element.id) { index, item in
                             Button {
-                                onSelect(item)
+                                editing = item
                             } label: {
                                 TransactionItemView(item: item)
                             }
@@ -275,27 +287,44 @@ struct TravelDetailSheet: View {
     }
 }
 
+/// Saved in an in-memory store, so a row tapped in the preview opens a working editor.
+@MainActor
+private func previewSheet(_ travel: TravelSummary, _ models: [TransactionModel]) -> some View {
+    let schema = Schema([TransactionModel.self, CategoryModel.self])
+    let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+    let container = try! ModelContainer(for: schema, configurations: [config])
+    for model in models { container.mainContext.insert(model) }
+    try? container.mainContext.save()
+    return TravelDetailSheet(
+        travel: travel,
+        members: models.map { TransactionSnapshot($0) },
+        materializationService: RecurrenceMaterializationService(),
+        onAddExpense: {}, onRemoveMember: { _ in }, onRename: { _, _ in }, onDelete: {}
+    )
+    .environment(TransactionListViewModel(repo: TransactionActor.make(container)))
+    .environment(DataChangedSignal())
+    .modelContainer(container)
+}
+
 #Preview {
-    TravelDetailSheet(
-        travel: TravelSummary(
+    previewSheet(
+        TravelSummary(
             id: UUID(), name: "Barcellona Travel", symbolName: "airplane",
             total: -400, count: 2, anchorDate: Date()
         ),
-        members: [
-            TransactionSnapshot(TransactionModel(timestamp: Date(), amount: -250, note: "Hotel", category: "🏨 Travel")),
-            TransactionSnapshot(TransactionModel(timestamp: Date(), amount: -150, note: "Flights", category: "🏨 Travel")),
-        ],
-        onAddExpense: {}, onSelect: { _ in }, onRemoveMember: { _ in }, onRename: { _, _ in }, onDelete: {}
+        [
+            TransactionModel(timestamp: Date(), amount: -250, note: "Hotel", category: "🏨 Travel"),
+            TransactionModel(timestamp: Date(), amount: -150, note: "Flights", category: "🏨 Travel"),
+        ]
     )
 }
 
 #Preview("Empty") {
-    TravelDetailSheet(
-        travel: TravelSummary(
+    previewSheet(
+        TravelSummary(
             id: UUID(), name: "Not started yet", symbolName: "backpack",
             total: 0, count: 0, anchorDate: Date()
         ),
-        members: [],
-        onAddExpense: {}, onSelect: { _ in }, onRemoveMember: { _ in }, onRename: { _, _ in }, onDelete: {}
+        []
     )
 }
