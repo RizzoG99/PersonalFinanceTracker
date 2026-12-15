@@ -175,6 +175,9 @@ class ScenarioTestCase: XCTestCase {
         // The amount field and its currency symbol.
         ("AddTransaction", "Element has no description", [""], 272),
         ("AddTransaction", "Dynamic Type font sizes are unsupported", ["", "€"], 272),
+        // The same screen with the keyboard up, iPhone: a finding with no element. "KeyboardUp" is a
+        // virtual screen only `NativeKeyboardBarScenarioTests` S5 passes, so "?" can't hide others (#272).
+        ("KeyboardUp", "Dynamic Type font sizes are unsupported", ["?"], 272),
         ("AddTransaction", "Text clipped", [""], 272),
         ("AddTransaction", "Dynamic Type font sizes are partially unsupported", ["Cancel"], 273),
         ("AddTransaction", "Text clipped", ["New Transaction"], 273),

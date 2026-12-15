@@ -16,13 +16,14 @@ struct DashboardView: View {
     var onScanned: ((ReceiptScan) -> Void)? = nil
     /// Fixed expenses found by #188 waiting for a confirmation in Plan.
     var pendingFixedExpenses = 0
+    @FocusState private var whatIfFocus: BalanceCardView.WhatIfField?
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 20) {
                     GreetingHeaderView()
-                    BalanceCardView()
+                    BalanceCardView(whatIfFocus: $whatIfFocus)
                     if let summary = viewModel.cycleSummary {
                         MonthCardView(summary: summary)
                     }
@@ -117,6 +118,7 @@ struct DashboardView: View {
                 .padding(16)
             }
             .accessibilityIdentifier("homeDashboard")  // scopes UI-test scrolling to Home
+            .keyboardFieldNavigation($whatIfFocus, order: [.amount], hideFocusButtons: true)
             .safeAreaPadding(.bottom, 128)
             .navigationBarTitleDisplayMode(.inline)
             .appToolbar(showingAddItemView: $showingAddItemView, onScanned: onScanned)

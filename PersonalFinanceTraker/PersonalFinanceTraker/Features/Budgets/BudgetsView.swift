@@ -66,11 +66,10 @@ struct BudgetsView: View {
             .appBackground()
             .navigationTitle("Budgets")
             .navigationBarTitleDisplayMode(.inline)
-            // Same glass-capsule bar as Add/Edit Transaction and the Goal sheet, not the bare
-            // system "Done" pill. Chevrons route through `navigate`, same as those two: scroll
-            // the target row into view and wait for the scroll to settle before requesting focus
-            // — a row currently off-screen doesn't reliably take focus from a bare FocusState
-            // assignment.
+            // Same keyboard buttons as Add/Edit Transaction and the Goal sheet. Chevrons route
+            // through `navigate`, same as those two: scroll the target row into view and wait for
+            // the scroll to settle before requesting focus — a row currently off-screen doesn't
+            // reliably take focus from a bare FocusState assignment.
             .keyboardFieldNavigation($focusedCategoryID, order: expenseCategories.map(\.id), navigate: { id in
                 navigationTarget = id
                 withAnimation {

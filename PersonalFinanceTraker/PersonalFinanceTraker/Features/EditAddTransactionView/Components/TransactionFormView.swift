@@ -51,6 +51,7 @@ struct TransactionFormView: View {
     @FocusState private var focusedField: TransactionFormField?
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// Field to hand focus back to when the app returns. See the `scenePhase` handler.
     @State private var focusBeforeLeaving: TransactionFormField?
 
@@ -343,17 +344,31 @@ struct TransactionFormView: View {
                 }) {
                     // Everything below is Amount-specific (Keep adding/Repeat only make sense at
                     // save time while entering the first field; the calculator only ever operates
-                    // on the amount). Hidden (not removed) while Name is focused so it doesn't
-                    // leak into the bar (#50) — removing it via `if` instead of `.opacity` made
-                    // the whole capsule visibly narrow every time Name took focus, since a
-                    // keyboard toolbar item sizes to its content's ideal width, not to whatever's
-                    // available. Keeping the content structurally present and only toggling its
-                    // visibility/interactivity keeps that ideal width constant.
+                    // on the amount), so it's left out while Name is focused (#50). One `HStack`,
+                    // so the system draws it as one group between ‹ › and Done.
                     let showsAmountContent = focusedField == .amount || mathMode
                     let isAddMode = viewModel.editingItem == nil && viewModel.editingRule == nil
                     
-                    if showsAmountContent {
-                        Group {
+                    // At accessibility sizes on iPhone the three extras don't fit beside ‹ › and
+                    // the system moves Done into its "…" menu. Fold the extras instead.
+                    if showsAmountContent, !mathMode, !isPad, dynamicTypeSize.isAccessibilitySize {
+                        Menu("More options", systemImage: "ellipsis") {
+                            if isAddMode {
+                                // Same tip invalidation as the buttons below, so the tip group moves on.
+                                Toggle("Keep adding", systemImage: "plus.rectangle.on.rectangle", isOn: Binding(
+                                    get: { viewModel.addAnother },
+                                    set: { viewModel.addAnother = $0; AddAnotherTip().invalidate(reason: .actionPerformed) }))
+                                Toggle("Repeat", systemImage: "repeat.circle", isOn: Binding(
+                                    get: { viewModel.isRecurring },
+                                    set: { viewModel.isRecurring = $0; RepeatTip().invalidate(reason: .actionPerformed) }))
+                            }
+                            Button("Math operation", systemImage: "plus.forwardslash.minus") {
+                                MathModeTip().invalidate(reason: .actionPerformed)
+                                withAnimation { enterMathMode() }
+                            }
+                        }
+                    } else if showsAmountContent {
+                        HStack {
                             // Save-time mode, not a form field — lives on the keyboard accessory bar
                             // instead, visible exactly while the keyboard the Add button used to sit
                             // above is open. Add mode only.
@@ -397,6 +412,7 @@ struct TransactionFormView: View {
                                 TextField("0", text: expressionDisplayBinding)
                                     .keyboardType(.decimalPad)
                                     .focused($focusedField, equals: .mathExpression)
+                                    .accessibilityIdentifier("mathExpression")
                                     .font(.system(.callout, design: .monospaced))
                                     .lineLimit(1)
                                     .frame(minWidth: 60, maxWidth: 140)
@@ -432,7 +448,6 @@ struct TransactionFormView: View {
                             // two neutral siblings that were actually off.
                             .tint(mathMode ? Color.accentIndigo : Color.primary)
                         }
-                        .frame(maxWidth: .infinity)
                     }
                 }
                 // Both inputs to tipVisible have to be watched: focus and TipKit's currentTip
@@ -454,7 +469,7 @@ struct TransactionFormView: View {
                     // not a row in the Form, so there's nothing to scroll to.
                     guard let field, field != .mathExpression else { return }
                     // .top, not .center: centering only leaves room for the raw keyboard, not the
-                    // extra ~40-70pt the custom accessory bar (chevrons/Done, plus the Amount-only
+                    // extra ~40-70pt the keyboard buttons (chevrons/Done, plus the Amount-only
                     // row) adds above it — a field centered in what Form thinks is the visible
                     // area can still end up right behind that bar. Anchoring to the row's top edge
                     // leaves the whole remaining viewport height below it as clearance instead.
@@ -570,7 +585,9 @@ struct TransactionFormView: View {
     private func enterMathMode() {
         mathExpression = viewModel.amount > 0 ? plainString(viewModel.amount) : ""
         mathMode = true
-        focusedField = .mathExpression
+        // Next run loop: the bubble lives in the keyboard toolbar, which rebuilds its items when
+        // math mode starts, so the field isn't there yet to take focus in this update.
+        Task { focusedField = .mathExpression }
     }
 
     /// Appends an operator, replacing a trailing one instead of stacking ("5+" tap "×" → "5×")
