@@ -266,9 +266,10 @@ class ScenarioTestCase: XCTestCase {
         "Birthday gift money", "Car insurance", "Coffee shop meeting", "Dinner with friends", "Doctor visit",
         "Electricity bill", "Freelance project", "Gas station", "Gym membership", "Lunch at bistro",
         "Monthly rent", "Monthly salary", "Morning coffee", "Netflix subscription", "New running shoes",
-        "Phone bill", "Sold old books", "Weekly groceries",
-        "Car Maintenance", "Clothing", "Freelance", "Gas", "Gift", "Groceries", "Gym & Fitness", "Healthcare",
-        "Other", "Phone Bill", "Rent/Mortgage", "Restaurants", "Salary", "Utilities",
+        "Phone bill", "Sold old books", "Weekly groceries", "Movie tickets", "Vet visit for cat",
+        "Car Maintenance", "Clothing", "Coffee & Drinks", "Entertainment", "Freelance", "Gas", "Gift", "Groceries",
+        "Gym & Fitness", "Healthcare", "Other", "Pets", "Phone Bill", "Rent/Mortgage", "Restaurants", "Salary",
+        "Streaming Services", "Utilities",
     ]
 
     /// The chip labels a scenario can meet. Mirrors the keys of `DefaultCategoryRefresh`
