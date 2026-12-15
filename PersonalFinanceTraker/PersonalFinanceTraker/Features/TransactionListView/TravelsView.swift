@@ -132,6 +132,7 @@ struct TravelsView: View {
                             TravelRowView(travel: summary)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityIdentifier("travelRow")
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                         // Same constraint as Activity: presentation modifiers on a

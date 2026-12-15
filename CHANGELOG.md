@@ -8,6 +8,7 @@ number that shipped it.
 
 ## Unreleased
 
+- iPad: trips now have an airplane button on Activity, so you no longer need What's New to open Travels. You can also move selected transactions into a trip, from the selection bar or by long-pressing a row.
 - Trips: tapping an expense inside a trip now opens it, from the Travels list and from Activity. When you save, cancel or delete, you come back to the trip with its total up to date.
 - Larger text sizes: the "Log …" quick buttons on Home's Financial Pulse no longer cut off the amount. At the largest accessibility sizes the amount moves onto its own line under the label. On iPad at the largest accessibility text sizes, the sidebar gets wider and shows its entries without icons, so names like "Home" and "Settings" no longer break in the middle of the word. The Settings "New" badge now uses the standard system style, and the sidebar no longer shows the small "Finance" title at the top.
 - iPhone top bar on Home, Activity, Plan and Insights: the Settings gear, Travels and Scan receipt icons now share one colour, black in light mode and white in dark mode, like the tab bar icons. Before, the gear was black and the others were indigo. + is now a filled indigo circle with a white +, so the main action stands out.

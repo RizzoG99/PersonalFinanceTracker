@@ -9,7 +9,7 @@
 
 import XCTest
 
-final class TravelExpenseEditScenarioTests: ScenarioTestCase {
+final class TravelExpenseEditScenarioTests: TravelScenarioSteps {
 
     @MainActor
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
@@ -122,7 +122,7 @@ final class TravelExpenseEditScenarioTests: ScenarioTestCase {
     private func launchWithTrip(_ base: String) -> (XCUIApplication, String) {
         let trip = "\(base) \(Int.random(in: 1000...9999))"
         let app = launchApp(isPad ? ["-whatsNewTravelsFixture"] : [])
-        openTravels(app)
+        openTravelsFromWhatsNew(app)
 
         hittable(app.navigationBars["Travels"].buttons.matching(label("Add Travel"))).tap()
         let name = app.textFields["Travel name"]
@@ -134,14 +134,14 @@ final class TravelExpenseEditScenarioTests: ScenarioTestCase {
         hittable(app.buttons.matching(label("Add expense"))).tap()
         addHotelExpense(app)
 
-        openTravels(app)
+        openTravelsFromWhatsNew(app)
         openTrip(app, trip)
         XCTAssertTrue(expenseRow(app, amount: "40.00").waitForExistence(timeout: 10), "seeding: the expense is not in the trip")
         return (app, trip)
     }
 
     @MainActor
-    private func openTravels(_ app: XCUIApplication) {
+    private func openTravelsFromWhatsNew(_ app: XCUIApplication) {
         if isPad {
             let settings = app.collectionViews["Sidebar"].staticTexts["Settings"].firstMatch
             XCTAssertTrue(settings.waitForExistence(timeout: 30), "no Settings entry in the sidebar")
@@ -160,33 +160,6 @@ final class TravelExpenseEditScenarioTests: ScenarioTestCase {
             hittable(app.buttons.matching(label("Travels"))).tap()
         }
         XCTAssertTrue(app.navigationBars["Travels"].waitForExistence(timeout: 10), "Travels never opened")
-    }
-
-    @MainActor
-    private func openTrip(_ app: XCUIApplication, _ trip: String) {
-        hittable(app.buttons.matching(label(containing: trip))).tap()
-        XCTAssertTrue(app.navigationBars[trip].waitForExistence(timeout: 10), "the trip did not open")
-    }
-
-    @MainActor
-    private func addHotelExpense(_ app: XCUIApplication) {
-        // iPad shows the form in the inspector, with no "New Transaction" bar: look for its controls.
-        let amount = amountField(app)
-        XCTAssertTrue(amount.waitForExistence(timeout: 10), "no add form")
-        focus(amount)
-        amount.typeText("40")
-        // On iPhone the keyboard covers the fields below; its "Done" closes it.
-        hittable(app.buttons.matching(label("Done"))).tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard stayed up")
-        // "More" opens the full list instead of picking a category.
-        hittable(app.scrollViews["categoryStrip"].buttons
-            .matching(NSPredicate(format: "NOT label CONTAINS 'More'"))).tap()
-        let note = app.textFields.matching(NSPredicate(format: "placeholderValue == 'Name (optional)'")).firstMatch
-        focus(note)
-        note.typeText("Hotel")
-        let add = app.buttons.matching(label("Add Transaction")).firstMatch
-        add.tap()
-        XCTAssertTrue(add.waitForNonExistence(timeout: 10), "the add form stayed open")
     }
 
     @MainActor
@@ -213,29 +186,6 @@ final class TravelExpenseEditScenarioTests: ScenarioTestCase {
         amount.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 8) + value)
     }
 
-    /// Taps until the field has the keyboard: a tap made while the sheet still moves is lost.
-    @MainActor
-    private func focus(_ field: XCUIElement, at point: CGVector? = nil) {
-        XCTAssertTrue(field.waitForExistence(timeout: 10), "no field \(field)")
-        for _ in 0..<3 {
-            // An element tap scrolls the field into view first; a coordinate tap does not.
-            if let point { field.coordinate(withNormalizedOffset: point).tap() } else { field.tap() }
-            let focused = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: field)
-            if XCTWaiter().wait(for: [focused], timeout: 3) == .completed { return }
-        }
-        XCTFail("\(field) never got the keyboard")
-    }
-
-    /// Short drags down the middle of the screen (the detail column on iPad) until it can be tapped.
-    @MainActor
-    private func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {
-        for _ in 0..<15 {
-            if element.waitForExistence(timeout: 1) && element.isHittable { return }
-            scrollUp(app)
-        }
-        XCTFail("\(element) never scrolled into view")
-    }
-
     @MainActor
     private func assertBackInTrip(_ app: XCUIApplication, _ trip: String) {
         XCTAssertTrue(app.navigationBars["Edit Transaction"].waitForNonExistence(timeout: 10), "the editor stayed open")
@@ -243,11 +193,6 @@ final class TravelExpenseEditScenarioTests: ScenarioTestCase {
     }
 
     // MARK: - Queries
-
-    @MainActor
-    private func amountField(_ app: XCUIApplication) -> XCUIElement {
-        app.textFields.matching(NSPredicate(format: "placeholderValue == '0'")).firstMatch
-    }
 
     @MainActor
     private func expenseRow(_ app: XCUIApplication, amount: String) -> XCUIElement {
@@ -260,24 +205,5 @@ final class TravelExpenseEditScenarioTests: ScenarioTestCase {
         app.descendants(matching: .any)
             .matching(NSPredicate(format: "label BEGINSWITH 'Total' AND label CONTAINS %@", amount))
             .firstMatch
-    }
-
-    /// The match on top: with sheets stacked, the screens underneath are still in the tree.
-    @MainActor
-    private func hittable(_ query: XCUIElementQuery) -> XCUIElement {
-        XCTAssertTrue(query.firstMatch.waitForExistence(timeout: 10), "nothing matches \(query)")
-        return query.allElementsBoundByIndex.first { $0.isHittable } ?? query.firstMatch
-    }
-
-    private func label(_ exact: String) -> NSPredicate {
-        NSPredicate(format: "label == %@", exact)
-    }
-
-    private func label(beginningWith prefix: String) -> NSPredicate {
-        NSPredicate(format: "label BEGINSWITH %@", prefix)
-    }
-
-    private func label(containing part: String) -> NSPredicate {
-        NSPredicate(format: "label CONTAINS %@", part)
     }
 }

@@ -203,8 +203,11 @@ class ScenarioTestCase: XCTestCase {
         ("Activity", "Text clipped", ["?"], 403),
         // Unattributed, like Home's and the Siri guide's.
         ("Activity", "Potentially inaccessible text", ["?"], 269),
+        // A day header of the list; its text follows the date. A virtual screen, passed only by the
+        // iPhone Activity audit that meets it, so it can't hide a finding anywhere else.
+        ("ActivityDayHeader", "Dynamic Type font sizes are partially unsupported", ["* ??? 20??", "Today", "Yesterday"], 418),
 
-        ("Recurring", "Dynamic Type font sizes are partially unsupported", ["Close"], 273),
+        ("Recurring","Dynamic Type font sizes are partially unsupported", ["Close"], 273),
         ("Recurring", "Label not human-readable", ["-€*"], 349),
 
         // Fixed-expense suggestion cards: Plan on iPhone, Recurring on iPad.
@@ -232,6 +235,40 @@ class ScenarioTestCase: XCTestCase {
         ("CategoryPicker", "Text clipped", ["Cancel"], 273),
         ("CategoryPicker", "Potentially inaccessible text", ["?"], 269),
         ("CategoryPicker", "Potentially inaccessible element", ["?"], 269),
+
+        // The empty Travels sheet; the screenshots show these texts whole (#478's S3).
+        ("TravelsEmpty", "Text clipped", ["No travels yet", "Group a trip's expenses to see what the whole trip cost.", "Add Travel"], 480),
+        // iPad has its own screen names: only Close is exempt there, the clipping is iPhone's (#480).
+        ("TravelsEmpty", "Dynamic Type font sizes are partially unsupported", ["Close"], 273),
+        ("TravelsEmptyPad", "Dynamic Type font sizes are partially unsupported", ["Close"], 273),
+
+        // The Travels list: a trip row, cut off by the sheet's height at large text sizes (#478's S3).
+        ("Travels", "Text clipped", ["Madrid", "0 expenses", "€0.00"], 480),
+        ("Travels", "Dynamic Type font sizes are partially unsupported", ["Close"], 273),
+        ("TravelsPad", "Dynamic Type font sizes are partially unsupported", ["Close"], 273),
+
+        // The iPad Activity table's cells: dates and amounts vary, names are SampleData's.
+        ("IPadLedger", "Hit area is too small", ["?"], 481),
+        ("IPadLedger", "Label not human-readable", ["-€*", "+€*"], 481),
+        // Which cells the audit names depends on what is scrolled into view, so both list them all.
+        ("IPadLedger", "Dynamic Type font sizes are partially unsupported", ledgerCellNames, 481),
+        ("IPadLedger", "Text clipped", ["Date", "-€*", "+€*"] + ledgerCellNames, 481),
+
+        // iPhone's multi-select bar and toolbar (#478's S5). The iPad bar is a different screen name.
+        ("SelectionBar", "Dynamic Type font sizes are partially unsupported", ["Delete", "Category", "Amount", "Description", "Travel"], 479),
+        ("SelectionBar", "Text clipped", ["Category"], 479),
+        ("SelectionBar", "Dynamic Type font sizes are partially unsupported", ["Cancel", "Select All", "2 selected"], 273),
+    ]
+
+    /// What the iPad ledger's cells read with the sample data: dates, then notes, then categories.
+    static let ledgerCellNames = [
+        "* ??? 20??",
+        "Birthday gift money", "Car insurance", "Coffee shop meeting", "Dinner with friends", "Doctor visit",
+        "Electricity bill", "Freelance project", "Gas station", "Gym membership", "Lunch at bistro",
+        "Monthly rent", "Monthly salary", "Morning coffee", "Netflix subscription", "New running shoes",
+        "Phone bill", "Sold old books", "Weekly groceries",
+        "Car Maintenance", "Clothing", "Freelance", "Gas", "Gift", "Groceries", "Gym & Fitness", "Healthcare",
+        "Other", "Phone Bill", "Rent/Mortgage", "Restaurants", "Salary", "Utilities",
     ]
 
     /// The chip labels a scenario can meet. Mirrors the keys of `DefaultCategoryRefresh`
