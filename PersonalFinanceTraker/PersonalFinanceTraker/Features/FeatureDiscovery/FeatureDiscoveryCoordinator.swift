@@ -85,6 +85,11 @@ final class FeatureDiscoveryCoordinator {
             present(FeatureDiscoveryManifest.fallback.releases.first { $0.id == "1.0-financial-pulse" })
             return
         }
+        // `-whatsNewTravelsFixture` (#469): the release with "Open Travels", iPad's only route there.
+        if ProcessInfo.processInfo.arguments.contains("-whatsNewTravelsFixture") {
+            present(FeatureDiscoveryManifest.fallback.releases.first { $0.id == "1.0-highlights-2026-09" })
+            return
+        }
         #endif
         present(manifest.releases.last { $0.version == appVersion })
     }

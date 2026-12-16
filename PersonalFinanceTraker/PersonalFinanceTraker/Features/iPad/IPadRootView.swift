@@ -58,7 +58,7 @@ struct IPadRootView: View {
         }
         .sheet(isPresented: $showingTravelsView, onDismiss: openPendingTravelExpense) {
             NavigationStack {
-                TravelsView { travelId in
+                TravelsView(materializationService: models.materializationService) { travelId in
                     pendingTravelId = travelId
                     showingTravelsView = false
                 }
