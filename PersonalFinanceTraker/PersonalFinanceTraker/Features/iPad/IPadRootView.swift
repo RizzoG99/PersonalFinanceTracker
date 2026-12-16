@@ -30,6 +30,9 @@ struct IPadRootView: View {
     /// opens already filled in.
     @State private var pendingReceiptScan: ReceiptScan?
     @State private var pendingTravelId: UUID?
+    /// A trip's "Add expense", until the Travels sheet has gone.
+    @State private var requestedTravelId: UUID?
+    @State private var addFormID = UUID()
     @State private var showingScanDialog = false
     @State private var showingTravelsView = false
     @State private var showingSiriWidgetsGuide = false
@@ -58,8 +61,8 @@ struct IPadRootView: View {
         }
         .sheet(isPresented: $showingTravelsView, onDismiss: openPendingTravelExpense) {
             NavigationStack {
-                TravelsView { travelId in
-                    pendingTravelId = travelId
+                TravelsView(materializationService: models.materializationService) { travelId in
+                    requestedTravelId = travelId
                     showingTravelsView = false
                 }
             }
@@ -176,8 +179,14 @@ struct IPadRootView: View {
         )
     }
 
+    /// Each "Add expense" is used once and gets its own form, also over one already open:
+    /// the old form would keep its draft and drop the trip (#478).
     private func openPendingTravelExpense() {
-        guard pendingTravelId != nil else { return }
+        guard let travelId = requestedTravelId else { return }
+        requestedTravelId = nil
+        pendingTravelId = travelId
+        pendingReceiptScan = nil
+        addFormID = UUID()
         showingAddItemView = true
     }
 
@@ -291,7 +300,11 @@ struct IPadRootView: View {
             case .home:
                 IPadDashboardGrid(showingAddItemView: $showingAddItemView) { section = .recurring }
             case .activity:
-                IPadLedgerTable(showingAddItemView: $showingAddItemView)
+                IPadLedgerTable(
+                    materializationService: models.materializationService,
+                    showingAddItemView: $showingAddItemView,
+                    showingTravelsView: $showingTravelsView
+                )
             case .goals:
                 IPadGoalsView(viewModel: models.compass)
             case .recurring:
@@ -330,6 +343,7 @@ struct IPadRootView: View {
                 pendingReceiptScan: pendingReceiptScan,
                 pendingTravelId: pendingTravelId
             )
+                .id(addFormID)
                 .inspectorColumnWidth(min: 320, ideal: 400, max: 560)
         }
     }
