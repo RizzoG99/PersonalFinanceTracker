@@ -47,7 +47,6 @@ struct TransactionFormView: View {
     /// `viewModel.amount`, not a reformatting of it, so the amount field's own parsing
     /// (currency formatting, hidden-amounts blur) never has to understand operator characters.
     @State private var mathExpression: String = ""
-
     @FocusState private var focusedField: TransactionFormField?
 
     @Environment(\.scenePhase) private var scenePhase
@@ -146,6 +145,19 @@ struct TransactionFormView: View {
                             focus: $focusedField
                         )
                         .accessibilityHint(viewModel.isAmountFromScan ? String(localized: "Scanned — check before saving") : "")
+                        if mathMode {
+                            // A real TextField, not a label: digits go wherever the keyboard's focus
+                            // is, so this — not viewModel.amount — is focused while calculating.
+                            // In the form, not the keyboard toolbar: before iOS 27 a field in the
+                            // toolbar can't take focus, and math mode ended the moment it began.
+                            TextField("0", text: expressionDisplayBinding)
+                                .keyboardType(.decimalPad)
+                                .focused($focusedField, equals: .mathExpression)
+                                .accessibilityIdentifier("mathExpression")
+                                .accessibilityLabel("Math operation")
+                                .font(.system(.title3, design: .monospaced))
+                                .lineLimit(1)
+                        }
                         if !viewModel.receiptTotalCandidates.isEmpty {
                             ReceiptTotalCandidatesRow(
                                 candidates: viewModel.receiptTotalCandidates,
@@ -405,21 +417,6 @@ struct TransactionFormView: View {
                             }
 
                             if mathMode {
-                                // The expression bubble is a real (small, borderless) TextField, not a
-                                // label: digits always go wherever the system keyboard's current focus
-                                // is, so this — not viewModel.amount — has to be the focused control
-                                // while calculating, or typed digits would have nowhere to land.
-                                TextField("0", text: expressionDisplayBinding)
-                                    .keyboardType(.decimalPad)
-                                    .focused($focusedField, equals: .mathExpression)
-                                    .accessibilityIdentifier("mathExpression")
-                                    .font(.system(.callout, design: .monospaced))
-                                    .lineLimit(1)
-                                    .frame(minWidth: 60, maxWidth: 140)
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 6)
-                                    .background(Color.surfaceRaised, in: Capsule())
-
                                 operatorButton("+", systemImage: "plus", accessibilityLabel: "Add")
                                 operatorButton("-", systemImage: "minus", accessibilityLabel: "Subtract")
                                 operatorButton("×", systemImage: "multiply", accessibilityLabel: "Multiply")
@@ -465,8 +462,7 @@ struct TransactionFormView: View {
                     }
                     // Scrolls whichever field just took focus above the keyboard — without this
                     // the Name row, several sections down, stayed hidden behind it (#54). Skipped
-                    // for .mathExpression: that bubble lives inline in the keyboard bar itself,
-                    // not a row in the Form, so there's nothing to scroll to.
+                    // for .mathExpression: it sits right under the Amount field, already in view.
                     guard let field, field != .mathExpression else { return }
                     // .top, not .center: centering only leaves room for the raw keyboard, not the
                     // extra ~40-70pt the keyboard buttons (chevrons/Done, plus the Amount-only
@@ -475,8 +471,7 @@ struct TransactionFormView: View {
                     // leaves the whole remaining viewport height below it as clearance instead.
                     withAnimation { proxy.scrollTo(field, anchor: .top) }
                 }
-                .onChange(of: tips.currentTip?.id) { _, _ in syncTipVisibility() }
-                // The keyboard is a system-owned window that draws over the privacy cover, so it
+                .onChange(of: tips.currentTip?.id) { _, _ in syncTipVisibility() }                // The keyboard is a system-owned window that draws over the privacy cover, so it
                 // stays on screen — and in the task-switcher snapshot — unless it is dismissed.
                 //
                 // Done here rather than by the cover itself, for two reasons. Ordering: at
@@ -585,8 +580,7 @@ struct TransactionFormView: View {
     private func enterMathMode() {
         mathExpression = viewModel.amount > 0 ? plainString(viewModel.amount) : ""
         mathMode = true
-        // Next run loop: the bubble lives in the keyboard toolbar, which rebuilds its items when
-        // math mode starts, so the field isn't there yet to take focus in this update.
+        // Next run loop: the field isn't there yet to take focus in this update.
         Task { focusedField = .mathExpression }
     }
 

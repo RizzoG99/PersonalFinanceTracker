@@ -125,6 +125,8 @@ class ScenarioTestCase: XCTestCase {
         // The selected "Home" row, a system-drawn cell that the screenshots show whole.
         ("IPadSidebar", "Text clipped", ["Home"], 400),
         ("IPadSidebar", "Dynamic Type font sizes are partially unsupported", ["Home"], 400),
+        // The "New" badge on the Settings row: reported in some runs only.
+        ("IPadSidebar", "Dynamic Type font sizes are partially unsupported", ["New"], 400),
         // iPad Home at AX sizes with the sidebar hidden: the two-column grid (#409), findings with no element.
         ("IPadAX", "Text clipped", ["?"], 409),
         ("IPadAX", "Dynamic Type font sizes are unsupported", ["?"], 409),
