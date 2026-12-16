@@ -7325,6 +7325,23 @@
         }
       }
     },
+    "Move to Travel…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move to Travel…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta nel viaggio…"
+          }
+        }
+      }
+    },
     "Multiply" : {
 
     },
