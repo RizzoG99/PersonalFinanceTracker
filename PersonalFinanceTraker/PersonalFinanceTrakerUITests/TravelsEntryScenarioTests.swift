@@ -37,25 +37,23 @@ final class TravelsEntryScenarioTests: TravelScenarioSteps {
         // A form already open in the inspector must not swallow the trip.
         if isPad {
             app.buttons.matching(label("Add transaction")).firstMatch.tap()
-            typeAmount(app, "7")
-            XCTAssertTrue(amountText(app).contains("7"), "the draft was not typed")
+            markDraft(app)
         }
         addExpense(app, to: "Porto")
-        assertFreshAmount(app, "the old form stayed")
+        assertFreshForm(app, "the old form stayed")
         assertTripChosen(app, "Porto")
         shoot(app, "S2")
         scrollBackToAmount(app)
 
         if isPad {
             // Closing Travels without asking for anything keeps the draft …
-            typeAmount(app, "7")
-            XCTAssertTrue(amountText(app).contains("7"), "the draft was not typed")
+            markDraft(app)
             openTravels(app)
             closeTravels(app)
-            XCTAssertTrue(amountText(app).contains("7"), "closing Travels replaced the draft")
+            XCTAssertTrue(draftMarked(app), "closing Travels replaced the draft")
             // … and asking again for the same trip starts over.
             addExpense(app, to: "Porto")
-            assertFreshAmount(app, "the second request reused the form")
+            assertFreshForm(app, "the second request reused the form")
             assertTripChosen(app, "Porto")
             scrollBackToAmount(app)
         }
@@ -174,24 +172,28 @@ final class TravelsEntryScenarioTests: TravelScenarioSteps {
         XCTAssertTrue(amountField(app).waitForExistence(timeout: 10), "no add form")
     }
 
+    /// A draft marker that needs no keyboard: typing into the form hung the iPad CI runs (#478),
+    /// so the draft is the Income/Expense choice, which a new form always starts as Expense.
     @MainActor
-    private func typeAmount(_ app: XCUIApplication, _ digits: String) {
-        let amount = amountField(app)
-        focus(amount)
-        amount.typeText(digits)
-        hittable(app.buttons.matching(label("Done"))).tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard stayed up")
+    private func markDraft(_ app: XCUIApplication) {
+        scrollBackToAmount(app)
+        hittable(app.segmentedControls.buttons.matching(label("Income"))).tap()
+        XCTAssertTrue(draftMarked(app), "the draft was not marked")
     }
 
     @MainActor
-    private func amountText(_ app: XCUIApplication) -> String {
-        amountField(app).value as? String ?? ""
+    private func draftMarked(_ app: XCUIApplication) -> Bool {
+        let income = app.segmentedControls.buttons["Income"].firstMatch
+        return income.waitForExistence(timeout: 5) && income.isSelected
     }
 
-    /// A new form's amount reads empty, or as its "0" placeholder.
+    /// A new form: Expense chosen, and an amount that reads empty or as its "0" placeholder.
     @MainActor
-    private func assertFreshAmount(_ app: XCUIApplication, _ message: String) {
+    private func assertFreshForm(_ app: XCUIApplication, _ message: String) {
         XCTAssertTrue(amountField(app).waitForExistence(timeout: 10), "no add form")
+        let income = app.segmentedControls.buttons["Income"].firstMatch
+        XCTAssertTrue(income.waitForExistence(timeout: 5), "\(message): no Income/Expense choice")
+        XCTAssertFalse(income.isSelected, "\(message): still marked as Income")
         guard let text = amountField(app).value as? String else { return XCTFail("\(message): the amount is unreadable") }
         XCTAssertTrue(["", "0"].contains(text), "\(message): '\(text)'")
     }
