@@ -147,6 +147,15 @@ struct IPadRootView: View {
                 PerformanceAuditRecorder.end(measurement)
             }
         }
+        // #488: a payment is due from the start of its day, so the new day's rules are recorded
+        // when the app is left open across midnight, not only on the next launch or foreground.
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+            Task {
+                if (try? await models.materializationService.materialize(using: models.repo)) == true {
+                    models.dataChanged.bump()
+                }
+            }
+        }
         .onChange(of: featureDiscovery.pendingDestination) { _, destination in
             if destination != nil { consumeFeatureDiscoveryDestination() }
         }

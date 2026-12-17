@@ -156,7 +156,8 @@ struct MainTabView: View {
         pendingWidgetDestination = ""
     }
 
-    var body: some View {
+    // Split in two so the modifier chain stays within the type-checker's time limit (#488).
+    private var shell: some View {
         ZStack(alignment: .bottomTrailing) {
             TabView(selection: $selectedTab) {
                 Tab("Home", systemImage: selectedTab == .home ? "house.fill" : "house", value: .home) {
@@ -379,6 +380,19 @@ struct MainTabView: View {
             consumePendingWidgetDestination()
             PerformanceAuditRecorder.end(measurement)
             await shellModels.bootstrapMaintenanceGate.finishInteractiveBootstrap()
+        }
+    }
+
+    var body: some View {
+        shell
+        // #488: a payment is due from the start of its day, so the new day's rules are recorded
+        // when the app is left open across midnight, not only on the next launch or foreground.
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+            Task {
+                if (try? await materializationService.materialize(using: repo)) == true {
+                    dataChanged.bump()
+                }
+            }
         }
         .onChange(of: PendingTransactionIntent.shared.shouldPresentAdd) { _, pending in
             if pending { consumePendingAdd() }

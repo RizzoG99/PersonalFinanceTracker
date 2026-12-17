@@ -158,18 +158,40 @@ struct UpcomingChargeTests {
         let now = date(2026, 9, 15, 18)
         let rules: [RecurrenceRuleSnapshot] = [
             .test(frequency: .weekly, startDate: date(2026, 9, 2, 9), amount: -10, category: "Weekly"),  // Sep 16, Sep 23
-            .test(startDate: date(2026, 1, 15, 8), amount: -800, category: "Rent"),        // today 08:00 already happened → Oct 15: out
-            .test(startDate: date(2026, 1, 15, 22), amount: -9, category: "Gym"),         // today 22:00 still ahead
+            // #488: due from the start of today whatever the saved hour, so both are listed until
+            // the materialization pass records them (which moves the cursor past them).
+            .test(startDate: date(2026, 1, 15, 8), amount: -800, category: "Rent"),
+            .test(startDate: date(2026, 1, 15, 22), amount: -9, category: "Gym"),
             .test(startDate: date(2026, 1, 27, 9), amount: 2000, category: "Salary"),
             .test(startDate: date(2026, 1, 16, 9), endDate: date(2026, 6, 1), amount: -5, category: "Ended"),
             .test(startDate: date(2026, 1, 28, 9), amount: -50, category: "→ Trip", goalId: UUID()),
         ]
         let charges = UpcomingCharge.timeline(rules: rules, now: now, calendar: utc)
-        #expect(charges.map(\.rule.category) == ["Gym", "Weekly", "Weekly", "Salary", "→ Trip"])
+        #expect(charges.map(\.rule.category) == ["Rent", "Gym", "Weekly", "Weekly", "Salary", "→ Trip"])
         #expect(Set(charges.map(\.id)).count == charges.count)
         let totals = UpcomingCharge.totals(charges)
         #expect(totals.inflow == 2000)
-        #expect(totals.outflow == 79)
+        #expect(totals.outflow == 879)
+    }
+
+    /// #488 (and #471): only a planned-only rule due today says the user has to log it.
+    @Test func plannedOnlyChargeDueTodayAwaitsManualLog() {
+        let now = date(2026, 9, 15, 9)
+        let planned = RecurrenceRuleSnapshot.test(startDate: date(2026, 1, 15, 18), autoRecord: false, amount: -240, category: "Loan")
+        let auto = RecurrenceRuleSnapshot.test(startDate: date(2026, 1, 15, 18), amount: -9, category: "Gym")
+        let charges = UpcomingCharge.timeline(rules: [planned, auto], now: now, calendar: utc)
+        #expect(charges.map { $0.awaitsManualLog(now: now, calendar: utc) } == [true, false])
+        let tomorrow = UpcomingCharge.timeline(rules: [planned], now: date(2026, 9, 14, 9), calendar: utc)
+        #expect(tomorrow.map { $0.awaitsManualLog(now: date(2026, 9, 14, 9), calendar: utc) } == [false])
+    }
+
+    /// #488: once today's occurrence is recorded the cursor sits on it, so it is not listed again
+    /// (Safe to Spend then counts it as spent, not also as upcoming).
+    @Test func recordedOccurrenceTodayIsNotListedAgain() {
+        let rule = RecurrenceRuleSnapshot.test(
+            startDate: date(2026, 1, 15, 18), lastMaterializedDate: date(2026, 9, 15, 18), amount: -9, category: "Gym"
+        )
+        #expect(UpcomingCharge.timeline(rules: [rule], now: date(2026, 9, 15, 9), calendar: utc).isEmpty)
     }
 
     @Test func lastDayIsIncludedTheDayAfterIsNot() {
