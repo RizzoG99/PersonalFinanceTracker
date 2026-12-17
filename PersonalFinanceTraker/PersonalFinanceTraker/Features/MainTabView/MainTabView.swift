@@ -380,6 +380,15 @@ struct MainTabView: View {
             PerformanceAuditRecorder.end(measurement)
             await shellModels.bootstrapMaintenanceGate.finishInteractiveBootstrap()
         }
+        // #488: a payment is due from the start of its day, so the new day's rules are recorded
+        // when the app is left open across midnight, not only on the next launch or foreground.
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+            Task {
+                if (try? await materializationService.materialize(using: repo)) == true {
+                    dataChanged.bump()
+                }
+            }
+        }
         .onChange(of: PendingTransactionIntent.shared.shouldPresentAdd) { _, pending in
             if pending { consumePendingAdd() }
         }
