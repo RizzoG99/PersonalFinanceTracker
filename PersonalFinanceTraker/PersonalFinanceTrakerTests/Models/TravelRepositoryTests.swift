@@ -76,6 +76,25 @@ struct TravelRepositoryTests {
         #expect(try await actor.fetchAll().allSatisfy { $0.travelId == nil })
     }
 
+    // #483: a goal transfer is never a trip expense (the form offers no trip for it), and
+    // `TravelReport` counts every negative member as spending. Assigning skips transfers;
+    // untagging stays possible for one that already carries a trip.
+    @Test func setTravelSkipsGoalTransfers() async throws {
+        let actor = makeActor()
+        let id = try await actor.addTravel(name: "Barcellona Travel", symbolName: "airplane")
+        try await actor.add(expense(-250, "Hotel", travelId: nil))
+        try await actor.add(
+            TransactionInput(timestamp: Date(), amount: -100, note: "", category: "→ Fund", currencyCode: "EUR", goalId: UUID())
+        )
+
+        let ids = try await actor.fetchAll().map(\.id)
+        try await actor.setTravel(id, forIDs: ids)
+
+        let all = try await actor.fetchAll()
+        #expect(all.filter { $0.travelId == id }.map(\.note) == ["Hotel"])
+        #expect(all.first { $0.goalId != nil }?.travelId == nil)
+    }
+
     // Restore rebuilds travels from a backup; regenerating ids here would orphan
     // every member, since transactions reference travels by raw UUID.
     @Test func replaceAllTravelsPreservesIds() async throws {
