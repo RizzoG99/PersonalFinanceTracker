@@ -8,6 +8,7 @@ number that shipped it.
 
 ## Unreleased
 
+- Recurring payments: a payment due today is now recorded the first time you open the app that day, whatever hour it was saved at, and no longer sits under "Next 7 days" until that hour. It is recorded on the day itself, and if you leave the app open past midnight the new day's payment is recorded without reopening it. A payment you only planned (not recorded automatically) that is due today now says "You log this one", because the app waits for you to log it.
 - Trips: moving selected transactions into a trip from Activity now leaves out transfers to your goals, so they no longer add to the trip's total. The other selected transactions still move. You can still take a trip off a transfer that already has one.
 - iPad: trips now have an airplane button on Activity, so you no longer need What's New to open Travels. You can also move selected transactions into a trip, from the selection bar or by long-pressing a row.
 - Trips: tapping an expense inside a trip now opens it, from the Travels list and from Activity. When you save, cancel or delete, you come back to the trip with its total up to date.

@@ -15,10 +15,11 @@ struct UpcomingCharge: Identifiable, Equatable {
               let through = calendar.date(byAdding: .second, value: -1, to: end) else { return [] }
         return rules.flatMap { rule in
             // Strictly after the last materialized/matched occurrence: anything up to the cursor is
-            // already paid — it happened, it isn't coming. An auto-recorded rule's earlier-today
-            // occurrence was materialized; a forecast-only one is unpaid until a payment matches
-            // it (#188), so it stays on "Today" all day — its time is just the last payment's.
-            let floor = rule.autoRecord ? now : startOfToday.addingTimeInterval(-1)
+            // already paid — it happened, it isn't coming. A payment is due from the start of its
+            // day (#488), so today's occurrence is listed whatever its saved hour until it is
+            // recorded (auto rules: the next materialization pass) or matched (forecast-only
+            // rules, #188), and the cursor then moves past it.
+            let floor = startOfToday.addingTimeInterval(-1)
             let since = max(floor, rule.lastMaterializedDate ?? .distantPast)
             return RecurrenceOccurrenceCalculator.occurrenceDates(
                 frequency: rule.frequency, interval: rule.interval, startDate: rule.startDate,
@@ -26,6 +27,12 @@ struct UpcomingCharge: Identifiable, Equatable {
             ).map { UpcomingCharge(rule: rule, date: $0) }
         }
         .sorted { $0.date < $1.date }
+    }
+
+    /// A planned-only rule due today is never recorded by the app (#488, #471): it waits for the
+    /// user to log the payment, and its row says so.
+    func awaitsManualLog(now: Date = .now, calendar: Calendar = .current) -> Bool {
+        !rule.autoRecord && calendar.isDate(date, inSameDayAs: now)
     }
 
     /// Money in and out across `charges`, both positive, in the base currency.

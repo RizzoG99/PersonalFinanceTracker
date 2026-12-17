@@ -40,6 +40,12 @@ actor RecurrenceMaterializationService {
                 didMaterialize = true
             }
         }
+        // #488: a payment is due from the start of its day, whatever hour the rule was saved at
+        // (the form shows only the day). So everything up to the end of today is due, and the
+        // row is recorded at the start of its day. The cursor keeps the occurrence's own
+        // instant, which is what `occurrenceDates(since:)` compares against.
+        let endOfToday = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: today))
+            .map { $0.addingTimeInterval(-1) } ?? today
         for rule in rules where rule.autoRecord {
             let dates = RecurrenceOccurrenceCalculator.occurrenceDates(
                 frequency: rule.frequency,
@@ -47,13 +53,13 @@ actor RecurrenceMaterializationService {
                 startDate: rule.startDate,
                 ruleEndDate: rule.endDate,
                 since: rule.lastMaterializedDate,
-                through: today,
+                through: endOfToday,
                 calendar: calendar
             )
             guard let newCursor = dates.last else { continue }
             let inputs = dates.map { occurrenceDate in
                 TransactionInput(
-                    timestamp: occurrenceDate,
+                    timestamp: calendar.startOfDay(for: occurrenceDate),
                     amount: rule.amount,
                     note: rule.note,
                     category: rule.category,

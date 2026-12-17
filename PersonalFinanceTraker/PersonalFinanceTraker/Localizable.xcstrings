@@ -13108,6 +13108,22 @@
         }
       }
     },
+    "You log this one" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You log this one"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da registrare tu"
+          }
+        }
+      }
+    },
     "You put aside %@ of your income (was %@)." : {
       "localizations" : {
         "it" : {

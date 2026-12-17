@@ -24,6 +24,11 @@ struct UpcomingChargeRow: View {
                     .font(.caption)
                     .foregroundStyle(.textDim)
             }
+            if charge.awaitsManualLog() {
+                Text("You log this one")
+                    .font(.caption)
+                    .foregroundStyle(.textDim)
+            }
         }
         // The whole row is the tap target, not just its text — a Spacer isn't hit-testable.
         .contentShape(Rectangle())

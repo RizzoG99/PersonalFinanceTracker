@@ -24,6 +24,25 @@ struct RecurrenceMaterializationServiceTests {
         #expect(call.newCursor == date(2026, 3, 1))
     }
 
+    // #488: a payment is due from the start of its day. A rule saved at 18:00 is recorded the
+    // first time the app opens on the due date, even at 09:00, and the row carries the start
+    // of that day. The cursor keeps the saved hour, so a later pass the same day adds nothing.
+    @Test func recordsTodaysOccurrenceBeforeItsSavedHourAtStartOfDay() async throws {
+        let calendar = Calendar.current
+        let saved = calendar.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: 18))!
+        let morning = calendar.date(from: DateComponents(year: 2026, month: 3, day: 1, hour: 9))!
+        let mock = MockTransactionRepository()
+        mock.stubbedRecurrenceRules = [.test(startDate: saved, amount: -1200, category: "Rent")]
+        let service = RecurrenceMaterializationService()
+
+        let didMaterialize = try await service.materialize(using: mock, today: morning)
+
+        #expect(didMaterialize)
+        let call = try #require(mock.materializeOccurrencesCalls.first)
+        #expect(call.inputs.map(\.timestamp) == [date(2026, 1, 1), date(2026, 2, 1), date(2026, 3, 1)])
+        #expect(call.newCursor == calendar.date(from: DateComponents(year: 2026, month: 3, day: 1, hour: 18)))
+    }
+
     @Test func skipsRuleWithNoDueOccurrencesYet() async throws {
         let mock = MockTransactionRepository()
         mock.stubbedRecurrenceRules = [
