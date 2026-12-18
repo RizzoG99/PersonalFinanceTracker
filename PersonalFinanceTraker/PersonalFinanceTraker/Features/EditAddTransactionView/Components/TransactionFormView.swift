@@ -50,7 +50,6 @@ struct TransactionFormView: View {
     @FocusState private var focusedField: TransactionFormField?
 
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// Field to hand focus back to when the app returns. See the `scenePhase` handler.
     @State private var focusBeforeLeaving: TransactionFormField?
 
@@ -345,7 +344,7 @@ struct TransactionFormView: View {
                 // to actually settle, only then request focus) instead of setting focus directly —
                 // same fix as AddGoalSheet's chevrons: a field currently scrolled out of the Form
                 // doesn't reliably take focus from a bare FocusState assignment.
-                .keyboardFieldNavigation($focusedField, order: [.amount, .name], hideDone: mathMode, hideFocusButtons: mathMode, navigate: { field in
+                .keyboardFieldNavigation($focusedField, order: [.amount, .name], hideDone: mathMode, hideFocusButtons: mathMode, showsAccessory: focusedField == .amount || mathMode, navigate: { field in
                     withAnimation {
                         proxy.scrollTo(field, anchor: .center)
                     } completion: {
@@ -361,25 +360,7 @@ struct TransactionFormView: View {
                     let showsAmountContent = focusedField == .amount || mathMode
                     let isAddMode = viewModel.editingItem == nil && viewModel.editingRule == nil
                     
-                    // At accessibility sizes on iPhone the three extras don't fit beside ‹ › and
-                    // the system moves Done into its "…" menu. Fold the extras instead.
-                    if showsAmountContent, !mathMode, !isPad, dynamicTypeSize.isAccessibilitySize {
-                        Menu("More options", systemImage: "ellipsis") {
-                            if isAddMode {
-                                // Same tip invalidation as the buttons below, so the tip group moves on.
-                                Toggle("Keep adding", systemImage: "plus.rectangle.on.rectangle", isOn: Binding(
-                                    get: { viewModel.addAnother },
-                                    set: { viewModel.addAnother = $0; AddAnotherTip().invalidate(reason: .actionPerformed) }))
-                                Toggle("Repeat", systemImage: "repeat.circle", isOn: Binding(
-                                    get: { viewModel.isRecurring },
-                                    set: { viewModel.isRecurring = $0; RepeatTip().invalidate(reason: .actionPerformed) }))
-                            }
-                            Button("Math operation", systemImage: "plus.forwardslash.minus") {
-                                MathModeTip().invalidate(reason: .actionPerformed)
-                                withAnimation { enterMathMode() }
-                            }
-                        }
-                    } else if showsAmountContent {
+                    if showsAmountContent {
                         HStack {
                             // Save-time mode, not a form field — lives on the keyboard accessory bar
                             // instead, visible exactly while the keyboard the Add button used to sit
