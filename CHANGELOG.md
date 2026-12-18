@@ -8,6 +8,8 @@ number that shipped it.
 
 ## Unreleased
 
+- Keyboard: the buttons above the keyboard are now the standard iOS ones, with the arrows on the left and Done on the right, in the transaction, goal and Budgets screens and in "What if I spend…" on Home. On iPhone at the largest accessibility text sizes, Keep adding, Repeat and Math operation move into a "More options" menu so Done stays visible. In the calculator, the expression you're typing now shows right under the amount instead of in the bar above the keyboard.
+- Home: opening the keyboard in "What if I spend…" no longer adds a blank area inside the Safe to Spend card.
 - Recurring payments: a payment due today is now recorded the first time you open the app that day, whatever hour it was saved at, and no longer sits under "Next 7 days" until that hour. It is recorded on the day itself, and if you leave the app open past midnight the new day's payment is recorded without reopening it. A payment you only planned (not recorded automatically) that is due today now says "You log this one", because the app waits for you to log it.
 - Trips: moving selected transactions into a trip from Activity now leaves out transfers to your goals, so they no longer add to the trip's total. The other selected transactions still move. You can still take a trip off a transfer that already has one.
 - iPad: trips now have an airplane button on Activity, so you no longer need What's New to open Travels. You can also move selected transactions into a trip, from the selection bar or by long-pressing a row.

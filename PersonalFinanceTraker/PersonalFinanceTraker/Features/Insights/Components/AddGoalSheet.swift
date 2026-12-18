@@ -149,6 +149,7 @@ struct AddGoalSheet: View {
                                 .monospacedDigit()
                                 .frame(minWidth: 120)
                                 .focused($focusedField, equals: .amount)
+                                .accessibilityIdentifier("goalTargetAmount")
                                 .onChange(of: focusedField) { _, field in
                                     let isFocused = field == .amount
                                     if isFocused, let value = parsedAmount {

@@ -125,6 +125,8 @@ class ScenarioTestCase: XCTestCase {
         // The selected "Home" row, a system-drawn cell that the screenshots show whole.
         ("IPadSidebar", "Text clipped", ["Home"], 400),
         ("IPadSidebar", "Dynamic Type font sizes are partially unsupported", ["Home"], 400),
+        // The "New" badge on the Settings row: reported in some runs only.
+        ("IPadSidebar", "Dynamic Type font sizes are partially unsupported", ["New"], 400),
         // iPad Home at AX sizes with the sidebar hidden: the two-column grid (#409), findings with no element.
         ("IPadAX", "Text clipped", ["?"], 409),
         ("IPadAX", "Dynamic Type font sizes are unsupported", ["?"], 409),
@@ -175,6 +177,9 @@ class ScenarioTestCase: XCTestCase {
         // The amount field and its currency symbol.
         ("AddTransaction", "Element has no description", [""], 272),
         ("AddTransaction", "Dynamic Type font sizes are unsupported", ["", "€"], 272),
+        // The same screen with the keyboard up, iPhone: a finding with no element. "KeyboardUp" is a
+        // virtual screen only `NativeKeyboardBarScenarioTests` S5 passes, so "?" can't hide others (#272).
+        ("KeyboardUp", "Dynamic Type font sizes are unsupported", ["?"], 272),
         ("AddTransaction", "Text clipped", [""], 272),
         ("AddTransaction", "Dynamic Type font sizes are partially unsupported", ["Cancel"], 273),
         ("AddTransaction", "Text clipped", ["New Transaction"], 273),
