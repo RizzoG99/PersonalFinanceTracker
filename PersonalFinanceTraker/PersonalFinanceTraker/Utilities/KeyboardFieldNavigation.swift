@@ -1,5 +1,11 @@
 import SwiftUI
 
+/// The bar is one fixed strip: ‹ ›, the extras and Done together are almost as wide as an iPhone
+/// at accessibility sizes, and when they don't fit the system moves Done into its "…" menu, whose
+/// popup then fills the screen (#492). A fixed size, the one at the default text size, keeps them
+/// from growing with the text.
+private let barFont = Font.system(size: 17)
+
 extension View {
     /// Adds the standard ‹ › / Done buttons above the keyboard for moving between a form's text fields.
     ///
@@ -13,6 +19,8 @@ extension View {
     /// - Parameters:
     ///   - order: the fields in tab order. Typed fields only — chaining into a picker would
     ///     make Next look like it dismissed the keyboard for nothing.
+    ///   - showsAccessory: whether `accessory` has anything to show right now. Tells the bar to
+    ///     lay ‹ ›, the extras and Done out as one evenly spaced bar; without it ‹ › lead and Done trails.
     ///   - accessory: extra controls between ‹ › and Done, for form-specific actions that only
     ///     make sense while this particular keyboard is up. Empty by default.
     ///   - navigate: called instead of assigning `focus.wrappedValue` directly when set. Lets a
@@ -25,51 +33,69 @@ extension View {
         order: [Field],
         hideDone: Bool = false,
         hideFocusButtons: Bool = false,
+        showsAccessory: Bool = false,
         navigate: ((Field) -> Void)? = nil,
         @ViewBuilder accessory: () -> Accessory = { EmptyView() }
     ) -> some View {
         // The system's own keyboard buttons: they follow the keyboard's edges, so ‹ › lead and
         // Done trails on every device without sizing anything ourselves (#229).
-        toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                // Keyboard items from every view on screen are merged: without this gate Home's
-                // Done also showed up over the iPad inspector's form.
-                if focus.wrappedValue != nil {
+        // Keyboard items from every view on screen are merged: without the focus gate Home's
+        // Done also showed up over the iPad inspector's form.
+        let index = focus.wrappedValue.flatMap { order.firstIndex(of: $0) }
+        let previousNext = Group {
+            Button {
+                if let index, index > 0 {
+                    let target = order[index - 1]
+                    if let navigate { navigate(target) } else { focus.wrappedValue = target }
+                }
+            } label: {
+                Image(systemName: "chevron.up").font(barFont)
+            }
+            .accessibilityLabel("Previous field")
+            .disabled(index == nil || index == 0)
+
+            Button {
+                if let index, index < order.count - 1 {
+                    let target = order[index + 1]
+                    if let navigate { navigate(target) } else { focus.wrappedValue = target }
+                }
+            } label: {
+                Image(systemName: "chevron.down").font(barFont)
+            }
+            .accessibilityLabel("Next field")
+            .disabled(index == nil || index == order.count - 1)
+        }
+        let done = Button("Done") { focus.wrappedValue = nil }
+            .font(barFont.weight(.semibold))
+            // Tells it apart from the iPad keyboard's own "Done" keys in UI tests.
+            .accessibilityIdentifier("keyboardDone")
+
+        return toolbar {
+            if focus.wrappedValue != nil {
+                if showsAccessory, UIDevice.current.userInterfaceIdiom != .pad {
+                    // One bar: flexible system spaces spread ‹ ›, the extras and Done with equal
+                    // gaps. Two `Spacer()`s in one group didn't: the system centred the middle
+                    // group between sides of different widths. Not on iPad, where this bar shrinks
+                    // to its content and floats mid-screen instead of ‹ › leading and Done trailing.
                     if !hideFocusButtons {
-                        let index = focus.wrappedValue.flatMap { order.firstIndex(of: $0) }
-
-                        Button {
-                            if let index, index > 0 {
-                                let target = order[index - 1]
-                                if let navigate { navigate(target) } else { focus.wrappedValue = target }
-                            }
-                        } label: {
-                            Image(systemName: "chevron.up")
-                        }
-                        .accessibilityLabel("Previous field")
-                        .disabled(index == nil || index == 0)
-
-                        Button {
-                            if let index, index < order.count - 1 {
-                                let target = order[index + 1]
-                                if let navigate { navigate(target) } else { focus.wrappedValue = target }
-                            }
-                        } label: {
-                            Image(systemName: "chevron.down")
-                        }
-                        .accessibilityLabel("Next field")
-                        .disabled(index == nil || index == order.count - 1)
+                        ToolbarItemGroup(placement: .keyboard) { previousNext }
                     }
-
-                    Spacer()
-                    accessory()
-                    Spacer()
-
+                    ToolbarSpacer(.flexible, placement: .keyboard)
+                    ToolbarItem(placement: .keyboard) { accessory().font(barFont) }
+                    ToolbarSpacer(.flexible, placement: .keyboard)
                     if !hideDone {
-                        Button("Done") { focus.wrappedValue = nil }
-                            .fontWeight(.semibold)
-                            // Tells it apart from the iPad keyboard's own "Done" keys in UI tests.
-                            .accessibilityIdentifier("keyboardDone")
+                        ToolbarItem(placement: .keyboard) { done }
+                    }
+                } else {
+                    // ‹ › lead, Done trails, the extras (if any) between.
+                    ToolbarItemGroup(placement: .keyboard) {
+                        if !hideFocusButtons { previousNext }
+                        Spacer()
+                        if showsAccessory {
+                            accessory().font(barFont)
+                            Spacer()
+                        }
+                        if !hideDone { done }
                     }
                 }
             }

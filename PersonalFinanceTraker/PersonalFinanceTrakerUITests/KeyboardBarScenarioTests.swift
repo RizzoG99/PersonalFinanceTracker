@@ -107,7 +107,6 @@ final class KeyboardBarScenarioTests: ScenarioTestCase {
         let app = launchApp()
         openAddFocused(app)
         amountField(app).typeText("5")
-        openExtras(app)
         app.buttons["Keep adding"].tap()
         let chip = app.scrollViews["categoryStrip"].buttons.firstMatch
         XCTAssertTrue(chip.waitForExistence(timeout: 5), "no category chip")
@@ -128,7 +127,6 @@ final class KeyboardBarScenarioTests: ScenarioTestCase {
     func testS6_barButtonsKeepTheirNames() throws {
         let app = launchApp()
         openAddFocused(app)
-        openExtras(app)
         for name in ["Keep adding", "Repeat", "Math operation"] {
             XCTAssertTrue(app.buttons[name].exists, "no button named \(name) in the keyboard bar")
         }
@@ -153,13 +151,6 @@ final class KeyboardBarScenarioTests: ScenarioTestCase {
         }
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "keyboard did not appear for Amount")
         XCTAssertTrue(bar(app).waitForExistence(timeout: 3), "keyboard bar missing on Amount")
-    }
-
-    /// At accessibility sizes on iPhone the three extra buttons sit in a "More options" menu.
-    @MainActor
-    private func openExtras(_ app: XCUIApplication) {
-        let more = app.buttons["More options"]
-        if more.exists, !app.buttons["Keep adding"].exists { more.tap() }
     }
 
     /// CurrencyAmountField: placeholder "0", no accessibility label of its own.

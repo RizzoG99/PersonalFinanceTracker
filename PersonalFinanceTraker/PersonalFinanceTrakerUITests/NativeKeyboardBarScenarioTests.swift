@@ -76,7 +76,6 @@ final class NativeKeyboardBarScenarioTests: ScenarioTestCase {
         previous.tap()
         XCTAssertTrue(waitForFocus(amountField(app)), "Amount did not take focus back")
 
-        openExtras(app)
         for name in ["Keep adding", "Repeat", "Math operation"] {
             XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 5) && app.buttons[name].isHittable, "\(name) not hittable")
         }
@@ -146,21 +145,12 @@ final class NativeKeyboardBarScenarioTests: ScenarioTestCase {
         var app = launch()
         XCUIDevice.shared.orientation = .landscapeLeft
         openAddFocused(app)
-        let extras = app.buttons["More options"].exists ? ["More options"] : ["Keep adding", "Repeat", "Math operation"]
         for button in [app.buttons["Previous field"], app.buttons["Next field"], done(app)]
-            + extras.map({ app.buttons[$0].firstMatch }) {
+            + ["Keep adding", "Repeat", "Math operation"].map({ app.buttons[$0].firstMatch }) {
             XCTAssertTrue(button.isHittable, "\(button.label) not hittable in landscape")
         }
         assertVisible(amountField(app), app, minY: 0)
         shoot(app, "S7-add")
-        if app.buttons["More options"].exists {
-            openExtras(app)
-            // The menu is taller than the screen here, so the system lets it scroll: the items are
-            // checked to be in it, and `openCalculator` scrolls to the last one and taps it.
-            for name in ["Keep adding", "Repeat"] {
-                XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 5), "\(name) missing from the landscape menu")
-            }
-        }
         openCalculator(app)
         shoot(app, "S7-math")
 
@@ -175,6 +165,34 @@ final class NativeKeyboardBarScenarioTests: ScenarioTestCase {
         shoot(app, "S7-whatif-field")
         assertVisible(result(app), app, minY: 0, mayScroll: true)
         shoot(app, "S7-whatif")
+    }
+
+    /// #492: the three groups (‹ ›, the extras, Done) are evenly spaced, and at the largest text the
+    /// extras are still icons in the bar, with Done in it too.
+    @MainActor
+    func testS8_barGroupsEvenlySpaced() throws {
+        let app = launch()
+        openAddFocused(app)
+        let extras = ["Keep adding", "Repeat", "Math operation"].map { app.buttons[$0].firstMatch }
+        for button in extras {
+            XCTAssertTrue(button.waitForExistence(timeout: 5) && button.isHittable, "\(button.label) not in the bar")
+        }
+        XCTAssertFalse(app.buttons["More options"].exists, "the extras are folded into a menu")
+        XCTAssertTrue(done(app).isHittable, "Done is not in the bar")
+        let first = extras.map(\.frame.minX).min() ?? 0
+        let last = extras.map(\.frame.maxX).max() ?? 0
+        let before = first - app.buttons["Next field"].frame.maxX
+        let after = done(app).frame.minX - last
+        // iPhone only: iPad keeps ‹ › leading and Done trailing, with the extras between.
+        if UIDevice.current.userInterfaceIdiom != .pad {
+            XCTAssertEqual(before, after, accuracy: 3, "gaps around the extras: \(before) and \(after)")
+        }
+        shoot(app, "S8")
+        // On Name there are no extras: ‹ › and Done only, with no empty group between them.
+        app.buttons["Next field"].tap()
+        XCTAssertTrue(waitForFocus(app.textFields["Name (optional)"]), "Name did not take focus")
+        XCTAssertTrue(done(app).isHittable, "Done is not in the bar on Name")
+        shoot(app, "S8-name")
     }
 
     // MARK: - Steps
@@ -238,34 +256,13 @@ final class NativeKeyboardBarScenarioTests: ScenarioTestCase {
 
     @MainActor
     private func openCalculator(_ app: XCUIApplication) {
-        openExtras(app)
-        // In landscape at the largest text the menu is taller than the screen: scroll it.
-        let math = app.buttons["Math operation"]
-        for _ in 0..<4 where !onScreen(math, app) {
-            app.buttons["Keep adding"].firstMatch.swipeDown()
-        }
-        math.tap()
+        app.buttons["Math operation"].tap()
         let expression = app.textFields["mathExpression"]
         XCTAssertTrue(waitForFocus(expression) && expression.isHittable, "no focused calculator field")
         for name in ["Add", "Subtract", "Multiply", "Divide", "Equal"] {
             let button = app.buttons[name].firstMatch
             XCTAssertTrue(button.waitForExistence(timeout: 5) && button.isHittable, "\(name) not hittable")
         }
-    }
-
-    /// Frame-based: `isHittable` fails the test outright on a menu item scrolled out of sight.
-    @MainActor
-    private func onScreen(_ element: XCUIElement, _ app: XCUIApplication) -> Bool {
-        element.exists && !element.frame.isEmpty && app.frame.contains(element.frame)
-    }
-
-    /// At accessibility sizes on iPhone the extra buttons sit in their own menu.
-    @MainActor
-    private func openExtras(_ app: XCUIApplication) {
-        let more = app.buttons["More options"]
-        // Landscape's menu can show its first items only, so any of them means it is open already.
-        let open = app.buttons["Math operation"].exists || app.buttons["Keep adding"].exists
-        if more.exists, !open { more.tap() }
     }
 
     /// iPhone reaches it through a tab, iPad through its own sidebar row.

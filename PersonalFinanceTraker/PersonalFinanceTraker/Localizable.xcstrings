@@ -7261,16 +7261,6 @@
         }
       }
     },
-    "More options" : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Altre opzioni"
-          }
-        }
-      }
-    },
     "More answers for %@" : {
       "localizations" : {
         "en" : {
