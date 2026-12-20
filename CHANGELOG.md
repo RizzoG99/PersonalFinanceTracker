@@ -8,6 +8,7 @@ number that shipped it.
 
 ## Unreleased
 
+- Largest accessibility text sizes: on iPhone, the bar that appears when you select transactions in Activity now shows only its icons instead of breaking words like "Delete" and "Category" in the middle (VoiceOver still reads each name). In a trip, amounts under "Where it went" and next to each expense stay on one line, with the number under the name, instead of splitting like "€55.0 / 0".
 - Larger text sizes on New Transaction: at the largest accessibility sizes the categories are a column of full-width rows with the whole name visible, instead of narrow chips that cut the name off, and the "More" list is one column too. The amount field scales with the text and is announced as "Amount" by VoiceOver. The top bar is shorter: the title reads "Add" or "Edit" and Cancel is a ✕ button (VoiceOver still says "Cancel"), so neither is clipped. At normal sizes nothing changes except that title and ✕.
 - Receipts: when a scan can't read the "Total" line, it no longer fills in the price of an item that appears twice on the receipt as the amount. The amount stays empty for you to type, and anything you had already typed is kept.
 - Reminders: the app now notices when notifications are off in iOS Settings. If your daily reminder is on but iOS blocks it, Home shows a short note with an "Open Settings" button (you can dismiss it), and Settings marks the reminder "Off in iOS Settings". Turning the reminder on while notifications are blocked now explains why and links to Settings, instead of silently switching itself back off.

@@ -20,6 +20,7 @@ struct TravelDetailSheet: View {
 
     @Environment(TransactionListViewModel.self) private var viewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.categoryStyles) private var categoryStyles
     @AppStorage("app_base_currency") private var currencyCode = "EUR"
 
@@ -196,20 +197,34 @@ struct TravelDetailSheet: View {
         // The breakdown lists expenses only (TravelReport.categories).
         let info = categoryStyles.info(for: entry.category, type: .expense)
 
+        let symbol = Image(systemName: info.symbol)
+            .font(.caption)
+            .foregroundStyle(info.color)
+            .frame(width: 16)
+        let name = Text(entry.category.removingLeadingEmoji.localizedCategoryDisplay)
+            .font(.subheadline)
+            .foregroundStyle(.textPrimary)
+        let amount = Text(entry.amount, format: .currency(code: currencyCode))
+            .font(.subheadline.bold())
+            .foregroundStyle(.textPrimary)
+            .privacyBlur()
+
         return VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                Image(systemName: info.symbol)
-                    .font(.caption)
-                    .foregroundStyle(info.color)
-                    .frame(width: 16)
-                Text(entry.category.removingLeadingEmoji.localizedCategoryDisplay)
-                    .font(.subheadline)
-                    .foregroundStyle(.textPrimary)
-                Spacer(minLength: 8)
-                Text(entry.amount, format: .currency(code: currencyCode))
-                    .font(.subheadline.bold())
-                    .foregroundStyle(.textPrimary)
-                    .privacyBlur()
+            // At accessibility sizes the amount drops under the name, so it never wraps
+            // mid-number (#475). `AnyLayout` keeps the same views across the switch, which the
+            // audit's Dynamic Type check needs: `ViewThatFits` swapped them and it flagged the amount.
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                : AnyLayout(HStackLayout(spacing: 8))
+            layout {
+                HStack(spacing: 8) {
+                    symbol
+                    name
+                }
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Spacer(minLength: 8)
+                }
+                amount
             }
             // The share is also stated in the accessibility value below, so the bar is
             // never the only way to read the proportion.

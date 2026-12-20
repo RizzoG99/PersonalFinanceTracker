@@ -8,6 +8,7 @@ import SwiftData
 
 struct ActivityView: View {
     @Environment(TransactionListViewModel.self) private var viewModel: TransactionListViewModel
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Binding var showingAddItemView: Bool
     var onScanned: ((ReceiptScan) -> Void)? = nil
     @Binding var showingTravelsView: Bool
@@ -164,14 +165,25 @@ struct ActivityView: View {
 
     private func bulkButton(_ label: LocalizedStringKey, _ icon: String, tint: Color = .accentIndigo, role: ButtonRole? = nil, action: @escaping () -> Void) -> some View {
         Button(role: role, action: action) {
-            VStack(spacing: 4) {
-                Image(systemName: icon)
+            // Five titles share one row, so at accessibility sizes they broke mid-word (#479).
+            // The bar then shows its icons only; the title stays the VoiceOver and Voice Control label.
+            if dynamicTypeSize.isAccessibilitySize {
+                Label(label, systemImage: icon)
+                    .labelStyle(.iconOnly)
                     .font(.body)
-                Text(label)
-                    .font(.caption2)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
+                    .foregroundStyle(tint)
+            } else {
+                VStack(spacing: 4) {
+                    Image(systemName: icon)
+                        .font(.body)
+                    Text(label)
+                        .font(.caption2)
+                }
+                .frame(maxWidth: .infinity)
+                .foregroundStyle(tint)
             }
-            .frame(maxWidth: .infinity)
-            .foregroundStyle(tint)
         }
     }
     private var selectionActionBar: some View {
