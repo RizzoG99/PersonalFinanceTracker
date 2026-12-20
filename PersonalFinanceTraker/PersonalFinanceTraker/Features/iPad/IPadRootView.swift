@@ -30,6 +30,8 @@ struct IPadRootView: View {
     /// opens already filled in.
     @State private var pendingReceiptScan: ReceiptScan?
     @State private var pendingTravelId: UUID?
+    /// The catch-up card's "Add" (#494): a form dated to the missed day, in the inspector.
+    @State private var pendingDraft: TransactionDraft?
     /// A trip's "Add expense", until the Travels sheet has gone.
     @State private var requestedTravelId: UUID?
     @State private var addFormID = UUID()
@@ -98,6 +100,15 @@ struct IPadRootView: View {
             if other { models.dashboard.showingCycleForecast = false }
         }
         .onChange(of: section) { _, _ in models.dashboard.showingCycleForecast = false }
+        .onChange(of: models.dashboard.requestedAddDate) { _, day in
+            guard let day else { return }
+            models.dashboard.requestedAddDate = nil
+            pendingDraft = CatchUpService.draft(for: day)
+            pendingReceiptScan = nil
+            pendingTravelId = nil
+            addFormID = UUID()
+            showingAddItemView = true
+        }
         .onChange(of: models.dataChanged.revision) { _, _ in
             PerformanceAuditRecorder.event("Shell.refreshFanOut", metadata: "shell=iPad revision=\(models.dataChanged.revision)")
             models.dashboard.reload()
@@ -350,7 +361,8 @@ struct IPadRootView: View {
                 models: models,
                 showingAddItemView: $showingAddItemView,
                 pendingReceiptScan: pendingReceiptScan,
-                pendingTravelId: pendingTravelId
+                pendingTravelId: pendingTravelId,
+                pendingDraft: pendingDraft
             )
                 .id(addFormID)
                 .inspectorColumnWidth(min: 320, ideal: 400, max: 560)
@@ -377,6 +389,7 @@ struct IPadRootView: View {
                 showingAddItemView = false
                 pendingReceiptScan = nil
                 pendingTravelId = nil
+                pendingDraft = nil
                 models.transactions.transactionToEdit = nil
                 models.compass.showingAddGoal = false
                 models.compass.goalEditDraft = nil

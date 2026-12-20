@@ -292,12 +292,15 @@ struct AuthenticationWrapper: View {
             guard scenePhase == .active else { return }
             authenticateIfNeeded()
         }
+        .task { await ReminderService.shared.refreshPermission() }
         .onChange(of: scenePhase) { _, newPhase in
             isEnteringForeground = LockOverlayDecision.isEnteringForeground(isEnteringForeground, phase: newPhase)
             // The permission alert is over once we're active again or really gone — not when
             // its answer arrives, which is still `.inactive` (a cover flash otherwise). Not
             // gated on PIN: the cover shows without one too.
             if newPhase != .inactive { ReminderService.shared.endPermissionPrompt() }
+            // The user may have changed Notifications in iOS Settings while we were away (#494).
+            if newPhase == .active { Task { await ReminderService.shared.refreshPermission() } }
             if newPhase == .background {
                 shellModels.recordBackgroundForSnapshotRefresh()
                 // The keyboard is a system-owned window that draws over ours whatever level we

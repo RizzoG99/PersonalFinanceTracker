@@ -140,6 +140,15 @@ class ScenarioTestCase: XCTestCase {
             // `-seedPendingCheckIn`'s transactions.
             "Bus ticket", "Public Transport",
         ], 275),
+        // Home's Catch up card (#494): the header, subtitle and "<weekday>, <date>" row labels (#496).
+        ("Home", "Dynamic Type font sizes are partially unsupported", [
+            "Catch up", "Days without a check-in",
+            "Monday, *", "Tuesday, *", "Wednesday, *", "Thursday, *", "Friday, *", "Saturday, *", "Sunday, *",
+        ], 496),
+        // Settings' reminder rows once the reminder is on (#494); only #494's S3 turns it on (#496).
+        ("Settings", "Dynamic Type font sizes are partially unsupported", [
+            "Off in iOS Settings", "Open Settings", "When", "Time",
+        ], 496),
         // The same fixed-font category caption, in the Home column the wider AX sidebar narrows (#219).
         ("Home", "Text clipped", ["Public Transport"], 275),
         // iPad near-limit budget bars: category name and "€spent / €budget" (#342's scenarios).

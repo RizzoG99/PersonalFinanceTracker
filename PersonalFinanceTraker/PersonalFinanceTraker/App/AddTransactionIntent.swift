@@ -81,8 +81,10 @@ struct AddTransactionIntent: AppIntent {
         )
         try await repo.add(input)
         await HabitSnapshotUpdater.refresh(using: repo)
-        let formatted = abs(input.amount).formatted(.currency(code: "EUR"))
-        return .result(dialog: "Added \(formatted) to \(input.category.removingLeadingEmoji.localizedCategoryDisplay).")
+        await ReminderService.cancelTodayReminder()
+        // Category only, like the Repeat intent: Siri speaks the dialog aloud, and the amount
+        // here was also hard-coded to EUR (#494).
+        return .result(dialog: "Added \(input.category.removingLeadingEmoji.localizedCategoryDisplay).")
     }
 }
 
@@ -124,6 +126,7 @@ struct RepeatTransactionTemplateIntent: AppIntent {
         )
         try await repo.add(input)
         await HabitSnapshotUpdater.refresh(using: repo)
+        await ReminderService.cancelTodayReminder()
         return .result(dialog: "Added \(input.category.removingLeadingEmoji.localizedCategoryDisplay).")
     }
 }

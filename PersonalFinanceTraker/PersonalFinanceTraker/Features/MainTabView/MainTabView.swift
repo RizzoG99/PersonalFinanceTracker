@@ -280,6 +280,12 @@ struct MainTabView: View {
             addSheet = AddSheetContext(travelId: travelId)
             viewModel.addExpenseTravelId = nil
         }
+        // The catch-up card's "Add" for a missed day (#494): same route as a travel's expense.
+        .onChange(of: dashboardViewModel.requestedAddDate) { _, day in
+            guard let day else { return }
+            addSheet = AddSheetContext(draft: CatchUpService.draft(for: day))
+            dashboardViewModel.requestedAddDate = nil
+        }
         .onChange(of: dataChanged.revision) { _, _ in
             PerformanceAuditRecorder.event("Shell.refreshFanOut", metadata: "shell=iPhone revision=\(dataChanged.revision)")
             dashboardViewModel.reload()

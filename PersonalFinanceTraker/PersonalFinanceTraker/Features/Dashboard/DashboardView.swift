@@ -17,6 +17,8 @@ struct DashboardView: View {
     /// Fixed expenses found by #188 waiting for a confirmation in Plan.
     var pendingFixedExpenses = 0
     @FocusState private var whatIfFocus: BalanceCardView.WhatIfField?
+    @AppStorage("reminderEnabled") private var reminderEnabled = false
+    @State private var showingNotificationsOff = false
 
     var body: some View {
         NavigationStack {
@@ -84,6 +86,7 @@ struct DashboardView: View {
                             checkInStatus: viewModel.dailyCheckInStatus,
                             templates: viewModel.quickTransactionTemplates,
                             showsReminderPrompt: viewModel.showsReminderPrompt,
+                            showsPermissionBanner: viewModel.showsPermissionBanner(remindersEnabled: reminderEnabled),
                             onAdd: { showingAddItemView = true },
                             onRepeat: { template in
                                 Task {
@@ -103,13 +106,24 @@ struct DashboardView: View {
                                     let granted = await ReminderService.shared.requestPermission()
                                     if granted {
                                         viewModel.markReminderPromptAccepted()
+                                    } else {
+                                        showingNotificationsOff = true
                                     }
                                 }
                             },
                             onDismissReminder: {
                                 viewModel.dismissReminderPrompt()
-                            }
+                            },
+                            onOpenSettings: { ReminderService.openSettings() },
+                            onDismissPermissionBanner: { viewModel.dismissPermissionBanner() }
                         )
+                        if !viewModel.catchUpDays.isEmpty {
+                            CatchUpCard(
+                                days: viewModel.catchUpDays,
+                                onNoSpending: { viewModel.confirmNoSpend(on: $0) },
+                                onAdd: { viewModel.requestAdd(on: $0) }
+                            )
+                        }
                     }
                     if !viewModel.recentTransactions.isEmpty {
                         RecentTransactionsSectionView()
@@ -127,6 +141,7 @@ struct DashboardView: View {
             .appBackground()
         }
         .task { viewModel.load() }
+        .notificationsOffAlert(isPresented: $showingNotificationsOff)
     }
 }
 
