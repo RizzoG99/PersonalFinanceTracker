@@ -8,6 +8,7 @@ number that shipped it.
 
 ## Unreleased
 
+- Receipts: when a scan can't read the "Total" line, it no longer fills in the price of an item that appears twice on the receipt as the amount. The amount stays empty for you to type, and anything you had already typed is kept.
 - Reminders: the app now notices when notifications are off in iOS Settings. If your daily reminder is on but iOS blocks it, Home shows a short note with an "Open Settings" button (you can dismiss it), and Settings marks the reminder "Off in iOS Settings". Turning the reminder on while notifications are blocked now explains why and links to Settings, instead of silently switching itself back off.
 - Reminders: the daily reminder now keeps going for two weeks if you don't open the app (it was one week), then stops. The wording is friendlier ("A quick check-in takes 30 seconds", then "Whenever you're ready" from the third day) and no longer talks about keeping a streak. In Settings you can pick when it rings ("In the morning", "After work", "After dinner") or set your own time. Adding a transaction with Siri or Shortcuts cancels that day's reminder, and Siri now only says the category, not the amount.
 - Home: a new "Catch up" card lists the days of the last week where you logged nothing, each with "No spending" and "Add". "No spending" counts for your streak; "Add" opens a new transaction already dated to that day. It works even with notifications off.

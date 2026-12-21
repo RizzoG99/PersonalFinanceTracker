@@ -55,6 +55,18 @@ struct EditAddTransactionViewModelTests {
         #expect(vm.selectedCategory != nil, "a scan must always leave the required category filled")
     }
 
+    /// #454: when the parser finds no trustworthy total the editor must leave the amount alone, so a
+    /// value the user already typed survives the scan and nothing is guessed in its place.
+    @Test @MainActor func scanWithoutATotalKeepsTheTypedAmount() async {
+        let vm = makeVM()
+        vm.amount = 33
+
+        await vm.applyReceiptScan(ReceiptScan(), learnedMerchants: [:])
+
+        #expect(vm.amount == 33)
+        #expect(vm.receiptTotalCandidates.isEmpty)
+    }
+
     // MARK: isFormValid
 
     // Name is optional: a blank/whitespace name is valid as long as amount + category are set
