@@ -4082,6 +4082,132 @@
         }
       }
     },
+    "As of" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alla data del"
+          }
+        }
+      }
+    },
+    "BALANCE" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SALDO"
+          }
+        }
+      }
+    },
+    "How much is in your account?" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quanto hai sul conto?"
+          }
+        }
+      }
+    },
+    "Not set" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non impostato"
+          }
+        }
+      }
+    },
+    "Opening balance" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saldo iniziale"
+          }
+        }
+      }
+    },
+    "Opens the balance editor" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre la modifica del saldo"
+          }
+        }
+      }
+    },
+    "Remove balance" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi saldo"
+          }
+        }
+      }
+    },
+    "Save balance" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva saldo"
+          }
+        }
+      }
+    },
+    "Set your balance" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imposta il saldo"
+          }
+        }
+      }
+    },
+    "Since %@ · started at %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Since %1$@ · started at %2$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dal %1$@ · partito da %2$@"
+          }
+        }
+      }
+    },
+    "Update balance" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiorna saldo"
+          }
+        }
+      }
+    },
+    "What your bank showed on that day. Everything you record afterwards is added to it." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il saldo che la banca mostrava quel giorno. Tutto quello che registri dopo viene aggiunto."
+          }
+        }
+      }
+    },
     "Balance" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13429,6 +13555,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le %@ al suo interno restano nelle tue transazioni: viene rimosso solo il viaggio."
+          }
+        }
+      }
+    },
+    "The amount in grey is what you entered on %@. Leave it to keep your balance, or type what your bank shows now to start again from today." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'importo in grigio è quello che hai inserito il %@. Lascialo così per mantenere il saldo, oppure scrivi quello che vedi ora in banca per ripartire da oggi."
           }
         }
       }

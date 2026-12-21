@@ -26,6 +26,7 @@ struct DashboardView: View {
                 VStack(spacing: 20) {
                     GreetingHeaderView()
                     BalanceCardView(whatIfFocus: $whatIfFocus)
+                    AccountBalanceCardView()
                     if let summary = viewModel.cycleSummary {
                         MonthCardView(summary: summary)
                     }

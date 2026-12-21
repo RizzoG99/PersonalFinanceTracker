@@ -62,14 +62,14 @@ class TravelScenarioSteps: ScenarioTestCase {
         XCTAssertTrue(app.navigationBars[trip].waitForExistence(timeout: 10), "the trip did not open")
     }
 
-    /// A €40 "Hotel" expense, in an add form that is already on screen.
+    /// A "Hotel" expense, €40 unless told otherwise, in an add form that is already on screen.
     @MainActor
-    func addHotelExpense(_ app: XCUIApplication) {
+    func addHotelExpense(_ app: XCUIApplication, amount value: String = "40") {
         // iPad shows the form in the inspector, with no "New Transaction" bar: look for its controls.
         let amount = amountField(app)
         XCTAssertTrue(amount.waitForExistence(timeout: 10), "no add form")
         focus(amount)
-        amount.typeText("40")
+        amount.typeText(value)
         // On iPhone the keyboard covers the fields below; its "Done" closes it.
         hittable(app.buttons.matching(label("Done"))).tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard stayed up")

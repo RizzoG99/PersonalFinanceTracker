@@ -35,6 +35,7 @@ struct PersonalFinanceTrakerApp: App {
         seedRecurringRulesIfRequested()
         seedMonthlyRecapIfRequested()
         seedGoalProjectionsIfRequested()
+        seedOpeningBalanceIfRequested()
         seedAISummaryIfRequested()
         #if DEBUG
         AppStoreScreenshotSeeder.seedIfRequested(in: AppContainer.shared)
@@ -462,6 +463,43 @@ private extension PersonalFinanceTrakerApp {
             break
         }
         try? context.save()
+        #endif
+    }
+
+    /// `-seedOpeningBalance <state>` replaces transactions with a few before and after an
+    /// opening balance of €1,500 set ten days ago (#197): `set` → Home shows €1,234.00,
+    /// `negative` → −€120.00.
+    @MainActor
+    func seedOpeningBalanceIfRequested() {
+        #if DEBUG
+        guard let state = UserDefaults.standard.string(forKey: "seedOpeningBalance") else { return }
+        let context = AppContainer.shared.mainContext
+        try? context.delete(model: TransactionModel.self)
+        // Leftover rules from other seeds would materialize after the anchor and skew €1,234.
+        try? context.delete(model: RecurrenceRule.self)
+        try? context.delete(model: GoalModel.self)
+
+        let calendar = Calendar.current
+        func day(_ offset: Int) -> Date {
+            calendar.date(byAdding: .hour, value: 10, to: calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: .now))!)!
+        }
+        // Before the opening day's end: already in the bank figure, ignored.
+        context.insert(TransactionModel(timestamp: day(-12), amount: 2_000, note: "", category: "Salary"))
+        context.insert(TransactionModel(timestamp: day(-10), amount: -80, note: "", category: "Groceries"))
+        // After: 1,500 − 650 − 96 + 480 = 1,234.
+        context.insert(TransactionModel(timestamp: day(-8), amount: -650, note: "", category: "Rent/Mortgage"))
+        context.insert(TransactionModel(timestamp: day(-5), amount: -96, note: "", category: "Groceries"))
+        context.insert(TransactionModel(timestamp: day(-2), amount: 480, note: "", category: "Freelance"))
+        if state == "negative" {
+            context.insert(TransactionModel(timestamp: day(-1), amount: -1_354, note: "", category: "Car Maintenance"))
+        }
+        try? context.save()
+
+        // The salary is always in the current cycle, so Safe to Spend has a figure on any date.
+        UserDefaults.standard.set(min(28, calendar.component(.day, from: day(-12))), forKey: "payCycleStartDay")
+        if let data = try? JSONEncoder().encode(OpeningBalance(amount: 1_500, currencyCode: "EUR", asOf: day(-10))) {
+            UserDefaults.standard.set(data, forKey: "openingBalance")
+        }
         #endif
     }
 
