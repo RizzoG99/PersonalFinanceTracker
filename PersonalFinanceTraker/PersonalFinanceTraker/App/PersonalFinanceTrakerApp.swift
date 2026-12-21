@@ -26,6 +26,7 @@ struct PersonalFinanceTrakerApp: App {
         configureTips()
         seedSampleDataIfRequested()
         seedPendingCheckInIfRequested()
+        seedCatchUpDaysIfRequested()
         seedSpendingAnomalyIfRequested()
         seedBudgetBoundaryExpenseIfRequested()
         seedFixedExpenseCardsIfRequested()
@@ -218,6 +219,26 @@ private extension PersonalFinanceTrakerApp {
         }
         for offset in 1...3 {
             context.insert(TransactionModel(timestamp: day(offset, hour: 8), amount: -2, note: "Bus ticket", category: "Public Transport"))
+        }
+        try? context.save()
+        #endif
+    }
+
+    /// `-seedCatchUpDays` (#494) logs a transaction on 1, 3, 4, 5 and 7 days ago and nothing
+    /// today: of the last week exactly 2 and 6 days ago are missed, which is what Home's
+    /// catch-up list must show. The oldest logged day is 7 days back, so nothing before it counts.
+    @MainActor
+    func seedCatchUpDaysIfRequested() {
+        #if DEBUG
+        guard ProcessInfo.processInfo.arguments.contains("-seedCatchUpDays") else { return }
+        let context = AppContainer.shared.mainContext
+        try? context.delete(model: TransactionModel.self)
+        try? context.delete(model: RecurrenceRule.self)
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        for offset in [1, 3, 4, 5, 7] {
+            let date = calendar.date(byAdding: DateComponents(day: -offset, hour: 9), to: today)!
+            context.insert(TransactionModel(timestamp: date, amount: -3.5, note: "Morning coffee", category: "Coffee & Drinks"))
         }
         try? context.save()
         #endif

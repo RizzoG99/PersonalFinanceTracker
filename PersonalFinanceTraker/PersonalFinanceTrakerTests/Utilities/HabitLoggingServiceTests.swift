@@ -239,4 +239,18 @@ struct HabitLoggingServiceTests {
             calendar: calendar
         ))
     }
+
+    // S1/S2 (#494): the banner needs the reminder on in the app, denied in iOS, and not dismissed.
+    @Test func permissionBannerShowsOnlyForAnEnabledReminderDeniedByIOS() {
+        func show(_ enabled: Bool, _ permission: ReminderPermissionState, _ dismissed: Bool) -> Bool {
+            HabitLoggingService.shouldShowPermissionBanner(
+                remindersEnabled: enabled, permission: permission, dismissed: dismissed
+            )
+        }
+        #expect(show(true, .denied, false))
+        #expect(!show(true, .denied, true))
+        #expect(!show(false, .denied, false))
+        #expect(!show(true, .allowed, false))
+        #expect(!show(true, .notDetermined, false))
+    }
 }
