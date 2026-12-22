@@ -107,9 +107,20 @@ final class KeyboardBarScenarioTests: ScenarioTestCase {
         let app = launchApp()
         openAddFocused(app)
         amountField(app).typeText("5")
-        app.buttons["Keep adding"].tap()
-        let chip = app.scrollViews["categoryStrip"].buttons.firstMatch
-        XCTAssertTrue(chip.waitForExistence(timeout: 5), "no category chip")
+        // At AX-XXXL the first tap on the bar is sometimes lost (the second one works), which
+        // would leave Keep adding off and close the form on save: tap until it reads On.
+        let keepAdding = app.buttons["Keep adding"]
+        for _ in 0..<3 where keepAdding.value as? String != "On" {
+            keepAdding.tap()
+            _ = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == 'On'"), object: keepAdding)], timeout: 2)
+        }
+        XCTAssertEqual(keepAdding.value as? String, "On", "Keep adding did not turn on")
+        let first = categoryStrip(app).buttons.firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 5), "no category chip")
+        // Looked up by name: once the form scrolls, the strip itself leaves the tree.
+        let chip = app.buttons[first.label].firstMatch
+        // At accessibility sizes the chip is a row that can sit behind the keyboard and its bar.
+        scrollToMoreChip(app, chip)
         chip.tap()
         let save = app.buttons["Add Transaction"]
         XCTAssertTrue(save.waitForExistence(timeout: 5) && save.isEnabled, "save not enabled")

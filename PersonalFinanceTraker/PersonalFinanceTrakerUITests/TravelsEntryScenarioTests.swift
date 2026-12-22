@@ -202,7 +202,7 @@ final class TravelsEntryScenarioTests: TravelScenarioSteps {
     /// on iPad the middle of the screen is the ledger.
     @MainActor
     private func assertTripChosen(_ app: XCUIApplication, _ trip: String) {
-        let form = app.collectionViews.containing(.scrollView, identifier: "categoryStrip").firstMatch
+        let form = app.collectionViews.containing(NSPredicate(format: "identifier == 'categoryStrip'")).firstMatch
         scrollTo(app.buttons.matching(label(beginningWith: "Choose which one")).firstMatch, in: form)
         // The menu picker shows its choice beside the button, not in the button's label.
         let chosen = form.descendants(matching: .any)
@@ -212,7 +212,7 @@ final class TravelsEntryScenarioTests: TravelScenarioSteps {
 
     @MainActor
     private func scrollBackToAmount(_ app: XCUIApplication) {
-        let form = app.collectionViews.containing(.scrollView, identifier: "categoryStrip").firstMatch
+        let form = app.collectionViews.containing(NSPredicate(format: "identifier == 'categoryStrip'")).firstMatch
         let amount = amountField(app)
         for _ in 0..<15 where !(amount.exists && amount.isHittable) {
             form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))

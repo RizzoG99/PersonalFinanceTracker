@@ -74,9 +74,13 @@ class TravelScenarioSteps: ScenarioTestCase {
         hittable(app.buttons.matching(label("Done"))).tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard stayed up")
         // "More" opens the full list instead of picking a category.
-        hittable(app.scrollViews["categoryStrip"].buttons
+        hittable(categoryStrip(app).buttons
             .matching(NSPredicate(format: "NOT label CONTAINS 'More'"))).tap()
         let note = app.textFields.matching(NSPredicate(format: "placeholderValue == 'Name (optional)'")).firstMatch
+        // At accessibility sizes the categories are a column of rows, so Name starts far below.
+        for _ in 0..<12 where !note.exists {
+            dragFormUp(app)
+        }
         focus(note)
         note.typeText("Hotel")
         let add = app.buttons.matching(label("Add Transaction")).firstMatch

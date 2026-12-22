@@ -96,6 +96,10 @@ final class NativeKeyboardBarScenarioTests: ScenarioTestCase {
         var app = launch()
         openAddFocused(app)
         let name = app.textFields["Name (optional)"]
+        // At accessibility sizes the categories are a column of rows, so Name starts far below.
+        for _ in 0..<12 where !name.exists {
+            dragFormUp(app)
+        }
         name.tap()
         XCTAssertTrue(waitForFocus(name), "Name did not take focus")
         assertVisible(name, app)

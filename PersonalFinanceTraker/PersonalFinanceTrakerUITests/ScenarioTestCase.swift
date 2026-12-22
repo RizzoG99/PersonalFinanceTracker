@@ -177,27 +177,17 @@ class ScenarioTestCase: XCTestCase {
             "Copy", "Copied",
         ], 392),
 
-        // Category chips in the inline strip and the More chip.
-        ("AddTransaction", "Dynamic Type font sizes are partially unsupported", defaultCategoryNames + ["More"], 271),
-        ("AddTransaction", "Text clipped", defaultCategoryNames, 271),
         // Goal chips, with `-seedGoalProjections`' first goals on screen.
         ("AddTransaction", "Dynamic Type font sizes are partially unsupported", ["Japan trip", "New laptop", "Emergency fund"], 363),
         ("AddTransaction", "Text clipped", ["Japan trip", "New laptop", "Emergency fund"], 363),
-        // The amount field and its currency symbol.
-        ("AddTransaction", "Element has no description", [""], 272),
-        ("AddTransaction", "Dynamic Type font sizes are unsupported", ["", "€"], 272),
-        // The same screen with the keyboard up, iPhone: a finding with no element. "KeyboardUp" is a
-        // virtual screen only `NativeKeyboardBarScenarioTests` S5 passes, so "?" can't hide others (#272).
-        ("KeyboardUp", "Dynamic Type font sizes are unsupported", ["?"], 272),
-        ("AddTransaction", "Text clipped", [""], 272),
-        ("AddTransaction", "Dynamic Type font sizes are partially unsupported", ["Cancel"], 273),
-        ("AddTransaction", "Text clipped", ["New Transaction"], 273),
+        // The form's last rows, system-drawn: the Date row, the trip picker and the trip footer.
+        // Still reported after the footer got a text style and with the keyboard down, and the
+        // finding doesn't move when the form is scrolled; no cause found in the app (#274, #474).
+        ("AddTransaction", "Dynamic Type font sizes are partially unsupported", ["Date"], 474),
         ("AddTransaction", "Dynamic Type font sizes are partially unsupported", ["Group a trip's expenses*"], 274),
-        // The form editing a trip's expense, over the trip (#469's S1 only, so the unnamed
-        // element can't hide one on another screen): the date and trip picker rows, the title,
-        // and on iPad light an element the audit doesn't name.
+        // The same form editing a trip's expense, over the trip (#469's S1 only, so the unnamed
+        // element can't hide one on another screen); and on iPad light an element the audit doesn't name.
         ("TripExpenseEditor", "Dynamic Type font sizes are partially unsupported", ["Date", "Choose which one"], 474),
-        ("TripExpenseEditor", "Text clipped", ["Edit Transaction"], 273),
         ("IPadTripExpenseEditor", "Potentially inaccessible element", ["?"], 269),
         // Unattributed, on some iPad runs only (#469's S2).
         ("IPadTripDetail", "Potentially inaccessible element", ["?"], 269),
@@ -243,10 +233,6 @@ class ScenarioTestCase: XCTestCase {
 
         ("HiddenSuggestions", "Dynamic Type font sizes are partially unsupported", ["Done"], 273),
 
-        ("CategoryPicker", "Dynamic Type font sizes are partially unsupported", defaultCategoryNames, 271),
-        ("CategoryPicker", "Text clipped", defaultCategoryNames, 271),
-        ("CategoryPicker", "Dynamic Type font sizes are partially unsupported", ["Cancel"], 273),
-        ("CategoryPicker", "Text clipped", ["Cancel"], 273),
         ("CategoryPicker", "Potentially inaccessible text", ["?"], 269),
         ("CategoryPicker", "Potentially inaccessible element", ["?"], 269),
 
@@ -285,6 +271,63 @@ class ScenarioTestCase: XCTestCase {
         "Gym & Fitness", "Healthcare", "Other", "Pets", "Phone Bill", "Rent/Mortgage", "Restaurants", "Salary",
         "Streaming Services", "Utilities",
     ]
+
+    /// Add Transaction's category strip: a scroll view of chips, or at accessibility text sizes
+    /// a column of rows (#271). Found by identifier alone, so a scenario needn't know which.
+    func categoryStrip(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "categoryStrip").firstMatch
+    }
+
+    /// A short drag up the Add form, in the strip's column and the top half of the window, clear
+    /// of a keyboard that may be up.
+    /// `x` lets a caller that scrolls far pass the column it measured early: the strip leaves
+    /// the tree once it is far off screen.
+    func dragFormUp(_ app: XCUIApplication, x column: CGFloat? = nil) {
+        let height = app.windows.firstMatch.frame.height
+        let x = column ?? categoryStrip(app).frame.midX
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        // Slow and held at the end, so the scroll view doesn't fling past the row we want
+        // (a quick drag flew to the bottom of the form at AX-XXXL).
+        origin.withOffset(CGVector(dx: x, dy: height * 0.45))
+            .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: x, dy: height * 0.15)),
+                   withVelocity: .slow, thenHoldForDuration: 0.3)
+    }
+
+    /// Drags the open "Category" sheet to its large detent. In the medium detent the audit
+    /// reports about ten unnamed "Text clipped" findings on the sheet's cells (#271) that don't
+    /// appear at the large detent, where the same cells and text are drawn; measured, not
+    /// explained.
+    func expandCategorySheet(_ app: XCUIApplication) {
+        let bar = app.navigationBars["Category"]
+        bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02)))
+        _ = app.scrollViews["categoryPickerGrid"].waitForExistence(timeout: 2)
+    }
+
+    /// Brings the More chip on screen: swipes the strip sideways, or at accessibility sizes,
+    /// where the strip is a column of rows, drags the form up.
+    func scrollToMoreChip(_ app: XCUIApplication, _ more: XCUIElement) {
+        let strip = categoryStrip(app)
+        // Read once: the strip drops out of the tree when the form scrolls far past it.
+        let isScrollView = strip.elementType == .scrollView
+        let column = strip.frame.midX
+        // With a keyboard up, More must also sit clear of it and its bar (about 70 pt).
+        // And fully below the top bar: a row half under it is "hittable" but a tap misses.
+        func isClear() -> Bool {
+            let keyboard = app.keyboards.firstMatch
+            let bar = app.navigationBars.firstMatch
+            let top = bar.exists ? bar.frame.maxY : 0
+            return more.isHittable && more.frame.minY > top
+                && (!keyboard.exists || more.frame.maxY < keyboard.frame.minY - 70)
+        }
+        for _ in 0..<12 where !isClear() {
+            if isScrollView {
+                strip.swipeLeft()
+            } else {
+                dragFormUp(app, x: column)
+            }
+        }
+    }
 
     /// The chip labels a scenario can meet. Mirrors the keys of `DefaultCategoryRefresh`
     /// (the UI test target can't import the app); exact names, so a new finding on any

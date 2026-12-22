@@ -86,7 +86,7 @@ final class RecurringDeleteScenarioTests: ScenarioTestCase {
 
         ruleB.tap()
 
-        XCTAssertTrue(app.navigationBars["Edit Recurring"].waitForExistence(timeout: 10), "the edit form didn't open")
+        XCTAssertTrue(app.navigationBars["Edit"].waitForExistence(timeout: 10), "the edit form didn't open")
         shoot(app, "S4")
     }
 
