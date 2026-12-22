@@ -19,6 +19,7 @@ final class CategorySheetKeyboardScenarioTests: ScenarioTestCase {
         // that focus: on the simulator only after the sheet closes (S2), on a device while it
         // is still up (the reported bug). Hold the check for a moment to catch the latter.
         XCTAssertFalse(app.keyboards.firstMatch.waitForExistence(timeout: 2), "keyboard came back over the category sheet")
+        expandCategorySheet(app)
         shoot(app, "S1")
         try auditAccessibility(app, "S1", screens: "CategoryPicker")
     }
@@ -31,10 +32,14 @@ final class CategorySheetKeyboardScenarioTests: ScenarioTestCase {
         // A category only the full list has: picking it must add it to the inline strip,
         // selected (`inlineCategories` appends an out-of-top-5 selection).
         let grid = app.scrollViews["categoryPickerGrid"]
-        let picked = try XCTUnwrap(
-            grid.buttons.allElementsBoundByIndex.first { !inline.contains($0.label) && $0.isHittable },
-            "no category outside the inline strip is visible in the sheet"
-        )
+        // At accessibility sizes the sheet is one column of rows: scroll it to reach another.
+        func outsideStrip() -> XCUIElement? {
+            grid.buttons.allElementsBoundByIndex.first { !inline.contains($0.label) && $0.isHittable }
+        }
+        for _ in 0..<10 where outsideStrip() == nil {
+            grid.swipeUp()
+        }
+        let picked = try XCTUnwrap(outsideStrip(), "no category outside the inline strip is visible in the sheet")
         let name = picked.label
         picked.tap()
 
@@ -121,9 +126,7 @@ final class CategorySheetKeyboardScenarioTests: ScenarioTestCase {
         XCTAssertTrue(categories.isHittable, "category strip never scrolled into view")
 
         let more = categories.buttons.matching(NSPredicate(format: "label CONTAINS 'More'")).firstMatch
-        for _ in 0..<4 where !more.isHittable {
-            categories.swipeLeft()
-        }
+        scrollToMoreChip(app, more)
         XCTAssertTrue(more.isHittable, "More chip not reachable")
         XCTAssertTrue(app.keyboards.firstMatch.exists, "keyboard went away before tapping More — precondition broken")
         let inline = Set(categories.buttons.allElementsBoundByIndex.map(\.label))
@@ -134,7 +137,7 @@ final class CategorySheetKeyboardScenarioTests: ScenarioTestCase {
     }
 
     private func strip(_ app: XCUIApplication) -> XCUIElement {
-        app.scrollViews["categoryStrip"]
+        categoryStrip(app)
     }
 
     @MainActor

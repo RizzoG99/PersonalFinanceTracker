@@ -21,6 +21,12 @@ struct CurrencyAmountField: View {
     // Without this guard that silently steals focus back to Amount well after the user moved on.
     @State private var hasAutoFocused = false
 
+    // The amount is this form's hero value, so it keeps its own display sizes, but scaled with
+    // Dynamic Type instead of fixed (#272). `minimumScaleFactor` below still shrinks a long
+    // amount to the row's width, so this can't push it off screen.
+    @ScaledMetric(relativeTo: .largeTitle) private var amountSize: CGFloat = 44
+    @ScaledMetric(relativeTo: .title) private var symbolSize: CGFloat = 28
+
     /// Parent-owned focus, so a form can chain Amount → Name from the keyboard bar. This field uses
     /// a decimalPad, which has no Return key, so without an external handle on its focus there is no
     /// way off it except dismissing the keyboard. nil keeps the old self-managed behaviour, which is
@@ -81,7 +87,9 @@ struct CurrencyAmountField: View {
         VStack(alignment: .center, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(currencySymbol)
-                    .font(.system(size: 28, weight: .heavy))
+                    .font(.system(size: symbolSize, weight: .heavy))
+                    // The field below says "Amount" and its value; the symbol is part of that.
+                    .accessibilityHidden(true)
                     .foregroundStyle(.secondary)
 
                 amountField
@@ -108,8 +116,10 @@ struct CurrencyAmountField: View {
                     .textFieldStyle(.plain)
                     .keyboardType(.decimalPad)
                     .submitLabel(.done)
-                    .font(.system(size: 44))
+                    .font(.system(size: amountSize))
                     .fontWeight(.heavy)
+                    // `label` was never applied: VoiceOver only had the placeholder "0" (#272).
+                    .accessibilityLabel(Text(LocalizedStringKey(label)))
                     .foregroundStyle(.primary)
                     .multilineTextAlignment(.center)
                     .minimumScaleFactor(0.4)

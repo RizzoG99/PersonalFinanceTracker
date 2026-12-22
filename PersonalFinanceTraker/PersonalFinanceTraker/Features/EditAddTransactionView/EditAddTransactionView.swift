@@ -101,16 +101,20 @@ struct EditAddTransactionView: View {
             }
         }
         .animation(.spring(duration: 0.3), value: showSavedToast)
+        // One word: beside Cancel, the scan button and the confirm button, "New Transaction" was
+        // clipped on iPhone even at the default text size (#273). The form below says the rest.
         .navigationTitle(
-            viewModel.editingRule != nil ? "Edit Recurring"
-            : viewModel.editingItem == nil ? "New Transaction" : "Edit Transaction"
+            viewModel.editingRule != nil || viewModel.editingItem != nil ? "Edit" : "Add"
         )
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             // No other dismissal affordance exists on this sheet besides swipe-down — give it an
             // explicit, discoverable exit (Nielsen: user control and freedom).
+            // Icon only (#273): a toolbar word doesn't scale with Dynamic Type, and it competes
+            // with the title for room. The title is still the VoiceOver label.
             ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
+                Button("Cancel", systemImage: "xmark") { dismiss() }
+                    .labelStyle(.iconOnly)
             }
             // Lives in the nav bar (not a pinned button above the keyboard) so it's never in a
             // fight with the keyboard's own accessory bar for screen space — same pattern as

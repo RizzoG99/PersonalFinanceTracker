@@ -18,14 +18,17 @@ final class TravelExpenseEditScenarioTests: TravelScenarioSteps {
     func testS1_expenseOpensOnTopOfTrip() throws {
         let (app, _) = launchWithTrip("Trip S1")
         openExpense(app)
-        let name = app.textFields.matching(NSPredicate(format: "value == 'Hotel'")).firstMatch
-        XCTAssertTrue(name.exists, "the editor is not the Hotel expense's")
         // Read unfocused: the field shows the formatted amount, whatever the separators.
         let amount = amountField(app).value as? String ?? ""
         XCTAssertEqual(amount.filter(\.isNumber), "4000", "the editor shows \(amount)")
         shoot(app, "S1")
         let editor = isPad ? "IPadTripExpenseEditor" : "TripExpenseEditor"
         try auditAccessibility(app, "S1", screens: "TripExpenseEditor", editor, "AddTransaction", "Home", "Settings", "Activity")
+        // Last: at accessibility sizes the category rows push Name below the fold, where the
+        // form has not drawn it yet, so reaching it scrolls the amount away.
+        let name = app.textFields.matching(NSPredicate(format: "value == 'Hotel'")).firstMatch
+        for _ in 0..<12 where !name.exists { dragFormUp(app) }
+        XCTAssertTrue(name.exists, "the editor is not the Hotel expense's")
     }
 
     @MainActor
@@ -50,7 +53,7 @@ final class TravelExpenseEditScenarioTests: TravelScenarioSteps {
         // With an edit pending, so Cancel has something to throw away.
         replaceAmount(app, with: "55")
         waitUntilSavable(app)
-        app.navigationBars["Edit Transaction"].buttons["Cancel"].tap()
+        app.navigationBars["Edit"].buttons["Cancel"].tap()
 
         assertBackInTrip(app, trip)
         XCTAssertTrue(expenseRow(app, amount: "40.00").exists, "the row changed")
@@ -81,7 +84,7 @@ final class TravelExpenseEditScenarioTests: TravelScenarioSteps {
             openTrip(app, trip)
             openExpense(app)
             shoot(app, "S4")
-            app.navigationBars["Edit Transaction"].buttons["Cancel"].tap()
+            app.navigationBars["Edit"].buttons["Cancel"].tap()
             assertBackInTrip(app, trip)
         }
     }
@@ -90,7 +93,7 @@ final class TravelExpenseEditScenarioTests: TravelScenarioSteps {
     func testS5_deleteRemovesFromTrip() throws {
         let (app, trip) = launchWithTrip("Trip S5")
         openExpense(app)
-        app.navigationBars["Edit Transaction"].buttons["Delete"].tap()
+        app.navigationBars["Edit"].buttons["Delete"].tap()
         XCTAssertTrue(app.staticTexts["This action cannot be undone."].waitForExistence(timeout: 5), "no delete confirmation")
         // The dialog's button comes after the toolbar's own "Delete" in the tree.
         let confirm = app.buttons.matching(label("Delete")).allElementsBoundByIndex.last { $0.isHittable }
@@ -165,14 +168,14 @@ final class TravelExpenseEditScenarioTests: TravelScenarioSteps {
     @MainActor
     private func openExpense(_ app: XCUIApplication) {
         hittable(app.buttons.matching(label(containing: "Hotel"))).tap()
-        XCTAssertTrue(app.navigationBars["Edit Transaction"].waitForExistence(timeout: 10), "tapping the expense opened no editor")
+        XCTAssertTrue(app.navigationBars["Edit"].waitForExistence(timeout: 10), "tapping the expense opened no editor")
     }
 
     /// The confirm button, once the form has registered a change.
     @MainActor
     @discardableResult
     private func waitUntilSavable(_ app: XCUIApplication) -> XCUIElement {
-        let save = app.navigationBars["Edit Transaction"].buttons["Update Transaction"]
+        let save = app.navigationBars["Edit"].buttons["Update Transaction"]
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: save)
         XCTAssertEqual(XCTWaiter().wait(for: [enabled], timeout: 5), .completed, "nothing to save")
         return save
@@ -188,7 +191,7 @@ final class TravelExpenseEditScenarioTests: TravelScenarioSteps {
 
     @MainActor
     private func assertBackInTrip(_ app: XCUIApplication, _ trip: String) {
-        XCTAssertTrue(app.navigationBars["Edit Transaction"].waitForNonExistence(timeout: 10), "the editor stayed open")
+        XCTAssertTrue(app.navigationBars["Edit"].waitForNonExistence(timeout: 10), "the editor stayed open")
         XCTAssertTrue(app.navigationBars[trip].waitForExistence(timeout: 5), "the trip closed")
     }
 
