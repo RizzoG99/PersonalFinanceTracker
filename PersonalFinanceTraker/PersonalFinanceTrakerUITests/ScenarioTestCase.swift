@@ -255,8 +255,6 @@ class ScenarioTestCase: XCTestCase {
         ("IPadLedger", "Text clipped", ["Date", "-€*", "+€*"] + ledgerCellNames, 481),
 
         // iPhone's multi-select bar and toolbar (#478's S5). The iPad bar is a different screen name.
-        ("SelectionBar", "Dynamic Type font sizes are partially unsupported", ["Delete", "Category", "Amount", "Description", "Travel"], 479),
-        ("SelectionBar", "Text clipped", ["Category"], 479),
         ("SelectionBar", "Dynamic Type font sizes are partially unsupported", ["Cancel", "Select All", "2 selected"], 273),
     ]
 
