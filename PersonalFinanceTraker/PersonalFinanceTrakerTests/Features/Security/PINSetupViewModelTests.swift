@@ -25,17 +25,18 @@ extension PINKeychainSerialTests {
 struct PINSetupViewModelTests {
     private let pinService = PINService()
 
-    /// Drives digit entry for a full enter+confirm PIN cycle. Callers still need to
-    /// wait out validateAndSave's own bounce-animation delay afterward.
+    /// Drives digit entry for a full enter+confirm PIN cycle, including validateAndSave's
+    /// bounce-animation delay.
     ///
-    /// Polls for the `.confirmPin` transition instead of a fixed sleep: the first
-    /// batch's advance is itself async (0.15s internal delay in the view model), and
-    /// a fixed margin that's fine on a quiet machine can be too tight under load,
-    /// silently dropping the second batch while still in `.enterPin` state.
+    /// Awaits the view model's own tasks instead of polling: on a loaded CI machine the
+    /// shared main actor can stall past any timeout, dropping the second batch of digits.
     private func enterAndConfirmPIN(_ pin: String, on viewModel: PINSetupViewModel) async throws {
         for digit in pin { viewModel.appendDigit(String(digit)) }
-        #expect(await waitUntil { viewModel.currentStep == .confirmPin })
+        await viewModel.pendingStep?.value
+        #expect(viewModel.currentStep == .confirmPin)
         for digit in pin { viewModel.appendDigit(String(digit)) }
+        await viewModel.pendingStep?.value  // validate and save
+        await viewModel.pendingStep?.value  // success animation
     }
 
     @Test("Full onboarding flow reaches nameEntry and finalizes")
@@ -55,7 +56,7 @@ struct PINSetupViewModelTests {
         )
 
         try await enterAndConfirmPIN("1234", on: viewModel)
-        #expect(await waitUntil { viewModel.currentStep == .biometricPrompt })
+        #expect(viewModel.currentStep == .biometricPrompt)
 
         viewModel.skipBiometric()
         #expect(viewModel.currentStep == .nameEntry)
@@ -83,7 +84,7 @@ struct PINSetupViewModelTests {
         )
 
         try await enterAndConfirmPIN("1234", on: viewModel)
-        #expect(await waitUntil { viewModel.currentStep == .nameEntry })
+        #expect(viewModel.currentStep == .nameEntry)
     }
 
     @Test("Skip link on biometricPrompt advances without enabling the lock")
@@ -186,12 +187,11 @@ struct PINSetupViewModelTests {
         )
 
         for digit in "0000" { viewModel.appendDigit(String(digit)) }
-        // 0.25s against a 0.15s internal delay: when it lost, the new PIN's digits landed
-        // while still verifying the old one and were dropped.
-        #expect(await waitUntil { viewModel.currentStep == .enterPin })
+        await viewModel.pendingStep?.value
+        #expect(viewModel.currentStep == .enterPin)
         try await enterAndConfirmPIN("1234", on: viewModel)
-        #expect(await waitUntil { viewModel.isComplete })
 
+        #expect(viewModel.isComplete)
         #expect(viewModel.currentStep == .success)
     }
 
@@ -212,7 +212,7 @@ struct PINSetupViewModelTests {
         )
 
         try await enterAndConfirmPIN("1234", on: viewModel)
-        #expect(await waitUntil { UserDefaults.standard.bool(forKey: "pin_setup_complete") })
+        #expect(UserDefaults.standard.bool(forKey: "pin_setup_complete"))
 
         #expect(viewModel.currentStep == .success)
     }
