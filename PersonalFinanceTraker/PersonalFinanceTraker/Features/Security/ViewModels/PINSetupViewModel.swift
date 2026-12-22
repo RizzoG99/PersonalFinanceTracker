@@ -25,6 +25,8 @@ final class PINSetupViewModel {
     /// so the restore-prompt step is never entered even if a backup happens to exist.
     private let restoreRepo: ITransactionRepository?
     private var firstPin: String = ""
+    /// The delayed step transition in flight, so tests can await it instead of racing a timeout.
+    @ObservationIgnored private(set) var pendingStep: Task<Void, Never>?
 
     var biometricLabel: String { authService.biometricLabel }
 
@@ -52,21 +54,21 @@ final class PINSetupViewModel {
             pinInput += digit
             eyesOpen = false
             if pinInput.count == 4 {
-                Task { try? await Task.sleep(for: .seconds(0.15)); self.verifyCurrentPIN() }
+                pendingStep = Task { try? await Task.sleep(for: .seconds(0.15)); self.verifyCurrentPIN() }
             }
         case .enterPin:
             guard pinInput.count < 4 else { return }
             pinInput += digit
             eyesOpen = false
             if pinInput.count == 4 {
-                Task { try? await Task.sleep(for: .seconds(0.15)); self.advanceToConfirm() }
+                pendingStep = Task { try? await Task.sleep(for: .seconds(0.15)); self.advanceToConfirm() }
             }
         case .confirmPin:
             guard confirmInput.count < 4 else { return }
             confirmInput += digit
             eyesOpen = false
             if confirmInput.count == 4 {
-                Task { try? await Task.sleep(for: .seconds(0.15)); self.validateAndSave() }
+                pendingStep = Task { try? await Task.sleep(for: .seconds(0.15)); self.validateAndSave() }
             }
         case .success, .biometricPrompt, .nameEntry, .restorePrompt:
             break
@@ -150,7 +152,7 @@ final class PINSetupViewModel {
         withAnimation(.easeInOut(duration: 0.2)) {
             currentStep = .success
         }
-        Task {
+        pendingStep = Task {
             try? await Task.sleep(for: .seconds(0.2))
             withAnimation(.spring(response: 0.4, dampingFraction: 0.4)) {
                 self.isBouncing = true
