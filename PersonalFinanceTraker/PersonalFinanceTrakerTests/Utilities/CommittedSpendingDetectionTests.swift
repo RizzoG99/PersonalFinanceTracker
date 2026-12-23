@@ -250,6 +250,25 @@ struct CommittedSpendingDetectionTests {
         // Same auto-record rule as expenses: three identical amounts.
         #expect(suggestion.offersAutoRecord)
         #expect(suggestion.ruleInput(autoRecord: false).goalId == goal)
+        // #471: the card says the goal won't grow unless auto-record is offered and on.
+        #expect(suggestion.leavesGoalUnchanged(autoRecord: false))
+        #expect(!suggestion.leavesGoalUnchanged(autoRecord: true))
+    }
+
+    // #471
+    @Test func leavesGoalUnchangedWhenAutoRecordIsNotOfferedAndNeverForAnExpense() throws {
+        let goal = UUID()
+        let goalSuggestion = try #require(detect(
+            [transfer(goal, -200, day(2026, 8, 1)), transfer(goal, -200, day(2026, 9, 1))], today: day(2026, 9, 3)
+        ).first)
+        #expect(!goalSuggestion.offersAutoRecord)
+        #expect(goalSuggestion.leavesGoalUnchanged(autoRecord: true))
+
+        let expense = try #require(detect(
+            (7...9).map { TransactionInput(timestamp: day(2026, $0, 1), amount: -13.99, note: "Netflix", category: "Streaming Services", currencyCode: "EUR") },
+            today: day(2026, 9, 3)
+        ).first)
+        #expect(!expense.leavesGoalUnchanged(autoRecord: false))
     }
 
     @Test func existingOrDismissedGoalRuleSkipsTheSuggestion() {

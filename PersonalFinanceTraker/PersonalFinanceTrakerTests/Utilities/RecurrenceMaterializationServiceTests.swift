@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import SwiftData
 @testable import PersonalFinanceTraker
 
 struct RecurrenceMaterializationServiceTests {
@@ -54,6 +55,32 @@ struct RecurrenceMaterializationServiceTests {
 
         #expect(!didMaterialize)
         #expect(mock.materializeOccurrencesCalls.isEmpty)
+    }
+
+    // #471: a goal's saved amount is the sum of the rows carrying its goalId. End to end against
+    // the real store, so the goalId has to survive the insert and the cursor the second pass.
+    @Test func goalTransferRulesRecordEachGoalsOwnRowsExactlyOnce() async throws {
+        let schema = Schema([TransactionModel.self, CategoryModel.self, RecurrenceRule.self])
+        let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        let actor = TransactionActor(modelContainer: try ModelContainer(for: schema, configurations: [config]))
+        let holiday = UUID(), car = UUID()
+        for (goal, amount) in [(holiday, Decimal(-200)), (car, Decimal(-50))] {
+            try await actor.addRecurrenceRule(RecurrenceRuleInput(
+                frequency: .monthly, interval: 1, startDate: date(2026, 1, 1),
+                amount: amount, note: "", category: "→ Goal", currencyCode: "EUR", goalId: goal
+            ))
+        }
+        let service = RecurrenceMaterializationService()
+
+        let first = try await service.materialize(using: actor, today: date(2026, 3, 1))
+        let second = try await service.materialize(using: actor, today: date(2026, 3, 1))
+
+        #expect(first)
+        #expect(!second)
+        let rows = try await actor.fetchAll()
+        #expect(rows.count == 6)
+        #expect(rows.filter { $0.goalId == holiday }.map(\.amount) == [-200, -200, -200])
+        #expect(rows.filter { $0.goalId == car }.map(\.amount) == [-50, -50, -50])
     }
 
     @Test func concurrentCallsOnlyFetchRulesOnce() async throws {

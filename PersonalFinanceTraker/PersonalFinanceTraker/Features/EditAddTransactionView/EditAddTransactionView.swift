@@ -33,6 +33,10 @@ struct EditAddTransactionView: View {
     @State private var showSavedToast = false
     @State private var didFocusOnAmount = false
     @State private var toastTask: Task<Void, Never>?
+    /// Keeps a second tap on Save from running a second rule save.
+    @State private var isSavingRule = false
+    /// Due dates waiting for the answer to "record past dates too?" (#471).
+    @State private var pastDatesToConfirm: [Date]?
     private let materializationService: RecurrenceMaterializationService
 
     // MARK: - Receipt scan
@@ -180,7 +184,7 @@ struct EditAddTransactionView: View {
                 .accessibilityLabel(viewModel.editingItem == nil && viewModel.editingRule == nil ? "Add Transaction" : "Update Transaction")
                 // Edit mode: nothing to save until the user changes something. Add mode and
                 // rule-edit mode are unaffected — isFormValid alone already gates it there.
-                .disabled(!viewModel.isFormValid || (viewModel.editingItem != nil && !viewModel.hasChanges))
+                .disabled(!viewModel.isFormValid || (viewModel.editingItem != nil && !viewModel.hasChanges) || isSavingRule)
             }
             if viewModel.editingItem != nil {
                 ToolbarItem(placement: .destructiveAction) {
@@ -281,6 +285,28 @@ struct EditAddTransactionView: View {
         } message: {
             Text(receiptScanErrorMessage ?? "")
         }
+        // An alert, not a confirmation dialog: on iOS 26 a dialog anchored to a button drops
+        // its Cancel action.
+        .alert(
+            "Record past dates too?",
+            isPresented: Binding(
+                get: { pastDatesToConfirm != nil },
+                set: { if !$0 { pastDatesToConfirm = nil } }
+            ),
+            presenting: pastDatesToConfirm
+        ) { _ in
+            Button("Yes, record them") { saveRule(recordPastDates: true) }
+            Button("No, skip them") { saveRule(recordPastDates: false) }
+            // The catch-up pass that ran before the question may have changed data.
+            Button("Cancel", role: .cancel) { dataChanged.bump() }
+        } message: { dates in
+            Text(EditAddTransactionViewModel.pastDatesMessage(dates))
+        }
+        .alert("Couldn't save", isPresented: $viewModel.showingErrorAlert) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(viewModel.errorMessage)
+        }
     }
 
     /// Mirrors the scan button's own visibility guard so `ScanReceiptTip` never targets a control
@@ -367,16 +393,7 @@ struct EditAddTransactionView: View {
 
     private func saveTransaction() {
         if viewModel.editingRule != nil {
-            Task {
-                do {
-                    try await viewModel.saveRuleEdits()
-                    dataChanged.bump()
-                    dismiss()
-                } catch {
-                    viewModel.errorMessage = error.localizedDescription
-                    viewModel.showingErrorAlert = true
-                }
-            }
+            saveRule()
             return
         }
         guard let existing = viewModel.editingItem else {
@@ -424,6 +441,31 @@ struct EditAddTransactionView: View {
         }
     }
 
+    /// Rule-edit save. With no answer yet, it first asks about unrecorded past dates (#471).
+    private func saveRule(recordPastDates: Bool? = nil) {
+        guard !isSavingRule else { return }
+        isSavingRule = true
+        Task {
+            do {
+                if recordPastDates == nil {
+                    let dates = try await viewModel.unrecordedPastDates(materializationService: materializationService)
+                    if !dates.isEmpty {
+                        pastDatesToConfirm = dates
+                        isSavingRule = false
+                        return
+                    }
+                }
+                try await viewModel.saveRuleEdits(materializationService: materializationService, recordPastDates: recordPastDates ?? false)
+                dataChanged.bump()
+                dismiss()
+            } catch {
+                viewModel.errorMessage = error.localizedDescription
+                viewModel.showingErrorAlert = true
+                isSavingRule = false
+            }
+        }
+    }
+
     private func deleteTransaction() {
         guard let existing = viewModel.editingItem else { return }
         if existing.recurrenceRuleId != nil {
@@ -459,17 +501,8 @@ struct EditAddTransactionView: View {
             case (.save(let input), .thisOnly):
                 try? await viewModel.repo.update(id: existing.id, with: input)
 
-            case (.save, .thisAndFuture):
-                if let rule = try? await viewModel.repo.fetchRecurrenceRule(id: ruleId),
-                   let ruleInput = viewModel.buildRecurrenceRuleInput(preserving: rule) {
-                    try? await viewModel.repo.updateRecurrenceRule(id: ruleId, with: ruleInput)
-                    try? await viewModel.repo.deleteOccurrences(recurrenceRuleId: ruleId, from: existing.timestamp)
-                    // deleteOccurrences just removed the row being edited (its timestamp >= cutoff) along
-                    // with any later ones. Re-materialize immediately — dismissing this sheet is neither a
-                    // launch nor a foreground transition, so without this call the edited transaction would
-                    // stay missing from Activity until the user backgrounds/relaunches the app.
-                    try? await materializationService.materialize(using: viewModel.repo)
-                }
+            case (.save(let input), .thisAndFuture):
+                try? await viewModel.saveThisAndFuture(input, ruleId: ruleId, materializationService: materializationService)
 
             case (.delete, .thisOnly):
                 try? await viewModel.repo.delete(id: existing.id)

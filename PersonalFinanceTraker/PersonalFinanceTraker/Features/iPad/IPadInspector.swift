@@ -53,7 +53,7 @@ struct IPadInspector: View {
                 models.compass.saveGoalEdits()
             }
         } else if let goal = models.compass.selectedGoal {
-            GoalDetailSheet(goal: goal, viewModel: models.compass) {
+            GoalDetailSheet(goal: goal, viewModel: models.compass, materializationService: models.materializationService) {
                 models.compass.selectedGoal = nil
                 models.compass.beginEditingGoal(goal)
             }

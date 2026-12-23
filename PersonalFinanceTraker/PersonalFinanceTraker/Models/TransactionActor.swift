@@ -295,6 +295,7 @@ actor TransactionActor: ITransactionRepository {
         var desc = FetchDescriptor<RecurrenceRule>(predicate: #Predicate { $0.id == id })
         desc.fetchLimit = 1
         guard let rule = try modelContext.fetch(desc).first else { return }
+        rule.autoRecord = input.autoRecord
         rule.amount = input.amount
         rule.note = input.note
         rule.category = input.category

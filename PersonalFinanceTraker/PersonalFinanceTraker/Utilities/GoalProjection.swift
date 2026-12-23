@@ -12,7 +12,7 @@ import Foundation
 /// required amount never disagree: on Oct 10 a Dec 31 deadline leaves 3 (Oct, Nov, Dec).
 struct GoalProjection: Equatable {
     enum Source: Equatable {
-        /// Recurring transfers linked to the goal — what the user decided to put in.
+        /// Automatic recurring transfers linked to the goal — what will be put in.
         case planned
         /// Average of the transfers actually made over the last 3 months.
         case recent
@@ -38,7 +38,8 @@ struct GoalProjection: Equatable {
     static let recentWindowMonths = 3
 
     /// - Parameters:
-    ///   - plannedMonthly: monthly equivalent of the goal's active recurring transfers (0 if none).
+    ///   - plannedMonthly: monthly equivalent of the goal's active automatic recurring transfers
+    ///     (0 if none). Planned-only rules record nothing, so they don't count (#471).
     ///   - transfers: every transfer to the goal, base currency, any sign.
     static func make(
         goal: GoalSnapshot,

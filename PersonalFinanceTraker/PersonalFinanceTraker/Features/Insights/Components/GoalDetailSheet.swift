@@ -8,6 +8,8 @@ import SwiftUI
 struct GoalDetailSheet: View {
     let goal: GoalSnapshot
     let viewModel: CompassViewModel
+    /// For the forms opened from a planned-only transfer's notice (#471).
+    let materializationService: RecurrenceMaterializationService
     let onEdit: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -15,6 +17,9 @@ struct GoalDetailSheet: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var showingFundEntry = false
     @State private var fundAmountText = ""
+    @State private var editingRule: RecurrenceRuleSnapshot?
+    /// The missed transfer whose pre-filled "I saved it" form is open.
+    @State private var paying: MissedPayment?
 
     private var currentAmount: Decimal { viewModel.transferTotal(for: goal) }
 
@@ -43,6 +48,13 @@ struct GoalDetailSheet: View {
                     progressRing
                     goalInfo
                     GoalProjectionCard(projection: viewModel.projection(for: goal))
+                    ForEach(viewModel.plannedOnlyTransfers(for: goal)) { transfer in
+                        PlannedTransferCard(
+                            transfer: transfer,
+                            onSaved: { paying = MissedPayment(rule: transfer.rule, due: $0) },
+                            onEdit: { editingRule = transfer.rule }
+                        )
+                    }
                     fundSection
                 }
                 .padding(24)
@@ -64,6 +76,19 @@ struct GoalDetailSheet: View {
                         .foregroundStyle(goalColor)
                 }
             }
+        }
+        // Both forms bump the data signal on save, and the shell reloads `viewModel`.
+        .sheet(item: $editingRule) { rule in
+            NavigationStack {
+                EditAddTransactionView(rule: rule, repo: viewModel.repo, materializationService: materializationService)
+            }
+            .presentationBackground { AppBackground() }
+        }
+        .sheet(item: $paying) { payment in
+            NavigationStack {
+                EditAddTransactionView(draft: payment.draft, repo: viewModel.repo, materializationService: materializationService)
+            }
+            .presentationBackground { AppBackground() }
         }
     }
 
@@ -105,6 +130,7 @@ struct GoalDetailSheet: View {
                         .font(.subheadline.bold())
                         .foregroundStyle(goalColor)
                         .privacyBlur()
+                        .accessibilityIdentifier("goalSavedAmount")
                 }
                 HStack {
                     Text("Target")

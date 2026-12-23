@@ -232,6 +232,7 @@ class ScenarioTestCase: XCTestCase {
         ], 381),
 
         ("HiddenSuggestions", "Dynamic Type font sizes are partially unsupported", ["Done"], 273),
+        ("GoalDetail", "Dynamic Type font sizes are partially unsupported", ["Done"], 273),
 
         ("CategoryPicker", "Potentially inaccessible text", ["?"], 269),
         ("CategoryPicker", "Potentially inaccessible element", ["?"], 269),
@@ -256,6 +257,31 @@ class ScenarioTestCase: XCTestCase {
 
         // iPhone's multi-select bar and toolbar (#478's S5). The iPad bar is a different screen name.
         ("SelectionBar", "Dynamic Type font sizes are partially unsupported", ["Cancel", "Select All", "2 selected"], 273),
+
+        // #471's audits. Each screen key below is passed by one audit of
+        // `GoalRecurringTransferScenarioTests` only, so these can't hide findings elsewhere.
+        // iPhone Plan scrolled to the goal card: the card, the Goals header (" " is an unnamed
+        // blank text beside it) and the budget rows still on screen above them.
+        ("PlanGoalCard", "Dynamic Type font sizes are partially unsupported", [
+            "Goals", "What you're saving toward", "Emergency fund", "0%", "Add a contribution", " ",
+            "This cycle, per category", "Clothing", "Coffee & Drinks", "Gas", "Groceries", "Restaurants",
+            "Streaming Services", "€* / €*",
+        ], 504),
+        // The goal detail's saved and target amounts.
+        ("GoalDetail", "Label not human-readable", ["€0.00", "€5,000.00"], 504),
+        // The recurring transfer form with "Record it for me each time" on: the "Starts" row
+        // (iPhone, default text size) and findings that name no element.
+        ("AutoRecordForm", "Dynamic Type font sizes are partially unsupported", ["Starts", "?"], 505),
+        ("AutoRecordForm", "Dynamic Type font sizes are unsupported", ["?"], 505),
+        ("AutoRecordForm", "Text clipped", ["?"], 505),
+        ("AutoRecordForm", "Potentially inaccessible text", ["?"], 505),
+        ("AutoRecordForm", "Potentially inaccessible element", ["?"], 505),
+        // The system "Record past dates too?" alert; the last two are iPad only.
+        ("PastDatesAlert", "Dynamic Type font sizes are partially unsupported", [
+            "Record past dates too?", "1 past date is not recorded: *", "?",
+        ], 505),
+        ("PastDatesAlert", "Potentially inaccessible text", ["?"], 505),
+        ("PastDatesAlert", "Potentially inaccessible element", ["?"], 505),
     ]
 
     /// What the iPad ledger's cells read with the sample data: dates, then notes, then categories.

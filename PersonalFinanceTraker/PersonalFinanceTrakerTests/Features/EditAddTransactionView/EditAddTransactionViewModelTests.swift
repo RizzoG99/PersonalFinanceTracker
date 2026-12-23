@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import SwiftData
 @testable import PersonalFinanceTraker
 
 @Suite(.serialized)
@@ -645,7 +646,7 @@ extension EditAddTransactionViewModelTests {
         vm.transactionName = "Rent (increased)"
         vm.selectedCategory = expenseCat()
 
-        try await vm.saveRuleEdits()
+        try await vm.saveRuleEdits(materializationService: RecurrenceMaterializationService())
 
         #expect(repo.updateRecurrenceRuleCalls.count == 1)
         let call = try #require(repo.updateRecurrenceRuleCalls.first)
@@ -656,5 +657,254 @@ extension EditAddTransactionViewModelTests {
         // the "this and future" transaction-edit path.
         #expect(call.input.frequency == .monthly)
         #expect(call.input.startDate == originalStart)
+    }
+}
+
+// MARK: - Auto-record switch on an existing rule (#471)
+
+extension EditAddTransactionViewModelTests {
+    private func date(_ month: Int, _ day: Int) -> Date {
+        Calendar.current.date(from: DateComponents(year: 2026, month: month, day: day))!
+    }
+
+    private func makeActor() throws -> TransactionActor {
+        let schema = Schema([TransactionModel.self, CategoryModel.self, RecurrenceRule.self])
+        let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        return TransactionActor(modelContainer: try ModelContainer(for: schema, configurations: [config]))
+    }
+
+    /// A monthly €200 transfer into `goal`, on the 1st since January, paid through `cursor`.
+    private func transferRule(into goal: GoalSnapshot, cursor: Date, autoRecord: Bool = false, endDate: Date? = nil) -> RecurrenceRuleInput {
+        RecurrenceRuleInput(
+            frequency: .monthly, interval: 1, startDate: date(1, 1), endDate: endDate, lastMaterializedDate: cursor,
+            autoRecord: autoRecord, amount: -200, note: "", category: "→ Holiday", currencyCode: "EUR", goalId: goal.id
+        )
+    }
+
+    private func transfer(into goal: GoalSnapshot, on timestamp: Date, amount: Decimal = -200, ruleId: UUID? = nil) -> TransactionInput {
+        TransactionInput(
+            timestamp: timestamp, amount: amount, note: "", category: "→ Holiday", currencyCode: "EUR",
+            goalId: goal.id, recurrenceRuleId: ruleId
+        )
+    }
+
+    /// The rule-edit sheet for `id`, with the switch turned on.
+    @MainActor
+    private func switchingOn(_ id: UUID, goal: GoalSnapshot, repo: TransactionActor) async throws -> EditAddTransactionViewModel {
+        let rule = try #require(try await repo.fetchRecurrenceRule(id: id))
+        let vm = EditAddTransactionViewModel(editingRule: rule, repo: repo)
+        vm.selectedGoal = goal
+        #expect(!vm.autoRecord)
+        vm.autoRecord = true
+        return vm
+    }
+
+    private func rows(_ repo: TransactionActor) async throws -> [TransactionSnapshot] {
+        try await repo.fetchAll().sorted { $0.timestamp < $1.timestamp }
+    }
+
+    @Test @MainActor func editingAPlannedOnlyRuleKeepsItPlannedOnly() async throws {
+        let rule = RecurrenceRuleSnapshot.test(startDate: date(1, 1), autoRecord: false, amount: -40, category: "Food")
+        let repo = MockTransactionRepository()
+        let vm = EditAddTransactionViewModel(editingRule: rule, repo: repo)
+        vm.selectedCategory = expenseCat()
+        vm.amount = 45
+
+        #expect(vm.buildRecurrenceRuleInput(preserving: rule)?.autoRecord == false)
+        try await vm.saveRuleEdits(materializationService: RecurrenceMaterializationService())
+
+        #expect(repo.updateRecurrenceRuleCalls.first?.input.autoRecord == false)
+        #expect(repo.materializeOccurrencesCalls.isEmpty)
+    }
+
+    @Test @MainActor func switchingOnAndRecordingThePastAddsEveryUnrecordedDate() async throws {
+        let repo = try makeActor()
+        let service = RecurrenceMaterializationService()
+        let goal = GoalSnapshot.test(name: "Holiday", targetAmount: 1000)
+        let input = transferRule(into: goal, cursor: date(1, 1))
+        try await repo.addRecurrenceRule(input)
+        let vm = try await switchingOn(input.id, goal: goal, repo: repo)
+
+        let past = try await vm.unrecordedPastDates(materializationService: service, today: date(4, 15))
+        #expect(past == [date(2, 1), date(3, 1), date(4, 1)])
+        try await vm.saveRuleEdits(materializationService: service, recordPastDates: true, today: date(4, 15))
+
+        let recorded = try await rows(repo)
+        #expect(recorded.map(\.timestamp) == past)
+        #expect(recorded.allSatisfy { $0.goalId == goal.id && $0.amount == -200 })
+        #expect(try await repo.fetchRecurrenceRule(id: input.id)?.autoRecord == true)
+    }
+
+    @Test @MainActor func switchingOnAndSkippingThePastStartsFromTheNextDate() async throws {
+        let repo = try makeActor()
+        let service = RecurrenceMaterializationService()
+        let goal = GoalSnapshot.test(name: "Holiday", targetAmount: 1000)
+        let input = transferRule(into: goal, cursor: date(1, 1))
+        try await repo.addRecurrenceRule(input)
+        let vm = try await switchingOn(input.id, goal: goal, repo: repo)
+
+        try await vm.saveRuleEdits(materializationService: service, recordPastDates: false, today: date(4, 15))
+
+        #expect(try await rows(repo).isEmpty)
+        let rule = try #require(try await repo.fetchRecurrenceRule(id: input.id))
+        #expect(rule.autoRecord)
+        #expect(rule.lastMaterializedDate == date(4, 1))
+
+        _ = try await service.materialize(using: repo, today: date(5, 1))
+        #expect(try await rows(repo).map(\.timestamp) == [date(5, 1)])
+    }
+
+    /// Nothing before today is missing, so there is nothing to ask; today's own date is recorded.
+    @Test @MainActor func switchingOnWithNothingMissedRecordsOnlyWhatIsDueToday() async throws {
+        let repo = try makeActor()
+        let service = RecurrenceMaterializationService()
+        let goal = GoalSnapshot.test(name: "Holiday", targetAmount: 1000)
+        let input = transferRule(into: goal, cursor: date(3, 1))
+        try await repo.addRecurrenceRule(input)
+        let vm = try await switchingOn(input.id, goal: goal, repo: repo)
+
+        #expect(try await vm.unrecordedPastDates(materializationService: service, today: date(4, 1)).isEmpty)
+        try await vm.saveRuleEdits(materializationService: service, today: date(4, 1))
+
+        #expect(try await rows(repo).map(\.timestamp) == [date(4, 1)])
+        #expect(try await repo.fetchRecurrenceRule(id: input.id)?.autoRecord == true)
+    }
+
+    @Test @MainActor func switchingOnNeverRecordsAPaymentAlreadyMadeByHand() async throws {
+        let repo = try makeActor()
+        let service = RecurrenceMaterializationService()
+        let goal = GoalSnapshot.test(name: "Holiday", targetAmount: 1000)
+        let input = transferRule(into: goal, cursor: date(1, 1))
+        try await repo.addRecurrenceRule(input)
+        // February paid by hand, a little more than planned and a day late.
+        try await repo.add(transfer(into: goal, on: date(2, 2), amount: -205))
+        let vm = try await switchingOn(input.id, goal: goal, repo: repo)
+
+        #expect(try await vm.unrecordedPastDates(materializationService: service, today: date(4, 15)) == [date(3, 1), date(4, 1)])
+        try await vm.saveRuleEdits(materializationService: service, recordPastDates: true, today: date(4, 15))
+
+        #expect(try await rows(repo).map(\.timestamp) == [date(2, 2), date(3, 1), date(4, 1)])
+        // The amount taken from the payment survives the form, which was loaded before it.
+        #expect(try await repo.fetchRecurrenceRule(id: input.id)?.amount == -205)
+    }
+
+    @Test @MainActor func switchingOnAStoppedRuleAsksNothingAndRecordsNothing() async throws {
+        let repo = try makeActor()
+        let service = RecurrenceMaterializationService()
+        let goal = GoalSnapshot.test(name: "Holiday", targetAmount: 1000)
+        let input = transferRule(into: goal, cursor: date(1, 1), endDate: date(3, 15))
+        try await repo.addRecurrenceRule(input)
+        let vm = try await switchingOn(input.id, goal: goal, repo: repo)
+
+        #expect(try await vm.unrecordedPastDates(materializationService: service, today: date(4, 15)).isEmpty)
+    }
+
+    /// A rule switched back to planned-only regenerates nothing, so "this and future" must not
+    /// delete its rows.
+    @Test @MainActor func thisAndFutureOnAPlannedOnlyRuleKeepsEveryRow() async throws {
+        let repo = try makeActor()
+        let goal = GoalSnapshot.test(name: "Holiday", targetAmount: 1000)
+        let input = transferRule(into: goal, cursor: date(1, 1))
+        try await repo.addRecurrenceRule(input)
+        try await repo.materializeOccurrences(
+            ruleId: input.id,
+            inputs: [date(1, 1), date(2, 1), date(3, 1)].map { transfer(into: goal, on: $0, ruleId: input.id) },
+            newCursor: date(3, 1)
+        )
+        let february = try await rows(repo)[1]
+        let vm = EditAddTransactionViewModel(editingItem: february, repo: repo)
+        vm.selectedGoal = goal
+        vm.amount = 250
+
+        try await vm.saveThisAndFuture(
+            try #require(vm.buildInput()), ruleId: input.id, materializationService: RecurrenceMaterializationService()
+        )
+
+        let after = try await rows(repo)
+        #expect(after.map(\.timestamp) == [date(1, 1), date(2, 1), date(3, 1)])
+        #expect(after.map(\.amount) == [-200, -250, -200])
+        #expect(after[1].recurrenceRuleId == input.id)
+        let rule = try #require(try await repo.fetchRecurrenceRule(id: input.id))
+        #expect(rule.amount == -250)
+        #expect(!rule.autoRecord)
+        #expect(rule.lastMaterializedDate == date(3, 1))
+    }
+
+    /// A stopped rule regenerates nothing either, even though it was automatic.
+    @Test @MainActor func thisAndFutureOnAStoppedAutomaticRuleKeepsEveryRow() async throws {
+        let repo = try makeActor()
+        let goal = GoalSnapshot.test(name: "Holiday", targetAmount: 1000)
+        let input = transferRule(into: goal, cursor: date(1, 1), autoRecord: true, endDate: date(3, 15))
+        try await repo.addRecurrenceRule(input)
+        try await repo.materializeOccurrences(
+            ruleId: input.id,
+            inputs: [date(1, 1), date(2, 1), date(3, 1)].map { transfer(into: goal, on: $0, ruleId: input.id) },
+            newCursor: date(3, 1)
+        )
+        let vm = EditAddTransactionViewModel(editingItem: try await rows(repo)[1], repo: repo)
+        vm.selectedGoal = goal
+        vm.amount = 250
+
+        try await vm.saveThisAndFuture(
+            try #require(vm.buildInput()), ruleId: input.id, materializationService: RecurrenceMaterializationService()
+        )
+
+        let after = try await rows(repo)
+        #expect(after.map(\.timestamp) == [date(1, 1), date(2, 1), date(3, 1)])
+        #expect(after.map(\.amount) == [-200, -250, -200])
+        #expect(try await repo.fetchRecurrenceRule(id: input.id)?.endDate == date(3, 15))
+    }
+
+    @Test @MainActor func autoRecordSwitchShowsOnlyForALiveOutgoingRule() {
+        func shows(amount: Decimal, endDate: Date? = nil) -> Bool {
+            let rule = RecurrenceRuleSnapshot.test(startDate: date(1, 1), endDate: endDate, amount: amount, category: "Food")
+            return EditAddTransactionViewModel(editingRule: rule, repo: MockTransactionRepository()).showsAutoRecordSwitch
+        }
+
+        #expect(shows(amount: -40))
+        #expect(!shows(amount: 40))
+        #expect(!shows(amount: -40, endDate: date(3, 15)))
+        #expect(!EditAddTransactionViewModel(repo: MockTransactionRepository()).showsAutoRecordSwitch)
+    }
+
+    @Test @MainActor func pastDatesMessageNamesTheCountAndEveryDateOfAShortList() {
+        let locale = Locale(identifier: "en_US")
+        let format = Date.FormatStyle.dateTime.day().month(.abbreviated).year().locale(locale)
+        let dates = [date(2, 1), date(3, 1)]
+
+        let message = EditAddTransactionViewModel.pastDatesMessage(dates, locale: locale)
+
+        #expect(message.contains("2"))
+        #expect(dates.allSatisfy { message.contains($0.formatted(format)) })
+        #expect(EditAddTransactionViewModel.pastDatesMessage([date(2, 1)], locale: locale).hasPrefix("1 past date is "))
+    }
+
+    @Test @MainActor func pastDatesMessageCutsALongListShort() {
+        let locale = Locale(identifier: "en_US")
+        let format = Date.FormatStyle.dateTime.day().month(.abbreviated).year().locale(locale)
+        let dates = (1...7).map { date($0, 1) }
+
+        let message = EditAddTransactionViewModel.pastDatesMessage(dates, locale: locale)
+
+        #expect(message.hasPrefix("7 "))
+        #expect(dates.prefix(4).allSatisfy { message.contains($0.formatted(format)) })
+        #expect(dates.dropFirst(4).allSatisfy { !message.contains($0.formatted(format)) })
+    }
+
+    @Test @MainActor func thisAndFutureOnAnAutomaticRuleStillReplacesLaterRows() async throws {
+        let repo = MockTransactionRepository()
+        let goal = GoalSnapshot.test(name: "Holiday", targetAmount: 1000)
+        let rule = RecurrenceRuleSnapshot.test(startDate: date(1, 1), amount: -200, category: "→ Holiday", goalId: goal.id)
+        repo.stubbedRecurrenceRules = [rule]
+        let row = TransactionSnapshot.test(timestamp: date(2, 1), amount: -200, category: "→ Holiday", goalId: goal.id, recurrenceRuleId: rule.id)
+        let vm = EditAddTransactionViewModel(editingItem: row, repo: repo)
+        vm.selectedGoal = goal
+
+        try await vm.saveThisAndFuture(
+            try #require(vm.buildInput()), ruleId: rule.id, materializationService: RecurrenceMaterializationService()
+        )
+
+        #expect(repo.deleteOccurrencesCalls.map(\.cutoffDate) == [date(2, 1)])
+        #expect(repo.updateCalledCount == 0)
     }
 }
