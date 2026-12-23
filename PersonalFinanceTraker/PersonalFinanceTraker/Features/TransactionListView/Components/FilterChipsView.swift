@@ -7,6 +7,7 @@ import SwiftUI
 
 struct FilterChipsView: View {
     @Environment(TransactionListViewModel.self) private var vm
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var showAmountSheet = false
     @State private var showCustomDateSheet = false
 
@@ -23,12 +24,20 @@ struct FilterChipsView: View {
         }
         .sheet(isPresented: $showAmountSheet) {
             AmountFilterSheet().environment(vm)
-                .presentationDetents([.height(220)])
+                // Room for the header above the shared keyboard bar's reserve.
+                .presentationDetents(detents(height: 280))
                 .presentationBackground { AppBackground() }
         }
         .sheet(isPresented: $showCustomDateSheet) {
             CustomDateRangeSheet().environment(vm)
+                .presentationDetents(detents(height: 260))
+                .presentationBackground { AppBackground() }
         }
+    }
+
+    /// A short sheet, except at accessibility text sizes, where two rows no longer fit in one.
+    private func detents(height: CGFloat) -> Set<PresentationDetent> {
+        typeSize.isAccessibilitySize ? [.large] : [.height(height)]
     }
 
     // MARK: - Chips
@@ -201,9 +210,13 @@ private struct CustomDateRangeSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                DatePicker("From", selection: $from, displayedComponents: .date)
-                DatePicker("To", selection: $to, in: from..., displayedComponents: .date)
+                Section {
+                    DatePicker("From", selection: $from, displayedComponents: .date)
+                    DatePicker("To", selection: $to, in: from..., displayedComponents: .date)
+                }
+                .appFormSectionBackground()
             }
+            .appFormBackground()
             .navigationTitle("Custom Range")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
