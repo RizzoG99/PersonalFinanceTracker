@@ -1,5 +1,4 @@
 import Foundation
-import CryptoKit
 import Security
 import CommonCrypto
 
@@ -12,7 +11,6 @@ enum PINValidationResult: Equatable {
 final class PINService {
     private let hashKey = "pft.pin_hash"
     private let saltKey = "pft.pin_salt"
-    private let versionKey = "pft.pin_hash_version"
     private let failuresKey = "pft.pin_failures"
     private let lockedUntilKey = "pft.pin_locked_until"
 
@@ -45,7 +43,6 @@ final class PINService {
         let hashData = derivePBKDF2(pin: pin, salt: salt)
         try store(data: salt, forKey: saltKey)
         try store(data: hashData, forKey: hashKey)
-        try store(data: "2".data(using: .utf8)!, forKey: versionKey)
     }
 
     func validatePIN(_ pin: String) -> Bool {
@@ -66,36 +63,12 @@ final class PINService {
             return .failure(remainingAttempts: 5)
         }
 
-        let versionData = fetch(forKey: versionKey)
-        let versionString = versionData.flatMap { String(data: $0, encoding: .utf8) }
-        let isLegacy = versionString != "2"
-
-        let isValid: Bool
-        if isLegacy {
-            // ponytail: legacy SHA-256 verification, beta-only. DELETE before App Store
-            // release — drop this branch, drop `pft.pin_hash_version`, and have setPIN/
-            // validatePIN speak PBKDF2 only. Any straggler on the old format just
-            // re-runs PIN setup.
-            let computed = Data(SHA256.hash(data: Data((pin + salt.base64EncodedString()).utf8)))
-            isValid = constantTimeEqual(computed, storedHash)
-        } else {
-            let computed = derivePBKDF2(pin: pin, salt: salt)
-            isValid = constantTimeEqual(computed, storedHash)
-        }
-
-        if isValid {
+        if constantTimeEqual(derivePBKDF2(pin: pin, salt: salt), storedHash) {
             // Success: reset counter and clear deadline
             try? delete(forKey: failuresKey)
             try? delete(forKey: lockedUntilKey)
             cachedFailureCount = 0
             cachedLockoutInfo = .some(nil)
-
-            // Lazy migration: if version was legacy, upgrade to PBKDF2
-            if isLegacy {
-                let pbkdf2Hash = derivePBKDF2(pin: pin, salt: salt)
-                try? store(data: pbkdf2Hash, forKey: hashKey)
-                try? store(data: "2".data(using: .utf8)!, forKey: versionKey)
-            }
 
             return .success
         } else {
@@ -130,20 +103,7 @@ final class PINService {
             return false
         }
 
-        let versionData = fetch(forKey: versionKey)
-        let versionString = versionData.flatMap { String(data: $0, encoding: .utf8) }
-        let isLegacy = versionString != "2"
-
-        let isValid: Bool
-        if isLegacy {
-            let computed = Data(SHA256.hash(data: Data((pin + salt.base64EncodedString()).utf8)))
-            isValid = constantTimeEqual(computed, storedHash)
-        } else {
-            let computed = derivePBKDF2(pin: pin, salt: salt)
-            isValid = constantTimeEqual(computed, storedHash)
-        }
-
-        return isValid
+        return constantTimeEqual(derivePBKDF2(pin: pin, salt: salt), storedHash)
     }
 
     func isPINSet() -> Bool { fetch(forKey: hashKey) != nil }
@@ -151,7 +111,6 @@ final class PINService {
     func clearPIN() throws {
         try delete(forKey: hashKey)
         try delete(forKey: saltKey)
-        try delete(forKey: versionKey)
         try delete(forKey: failuresKey)
         try delete(forKey: lockedUntilKey)
         cachedFailureCount = 0
@@ -200,10 +159,11 @@ final class PINService {
 
     // MARK: - Lockout Management
 
-    // Structure to hold lockout deadline + uptime at time of lock (for clock-rollback guard)
+    // Stays a JSON object rather than a bare date: records written by earlier builds
+    // carry an extra `uptimeAtSet` key and must keep decoding, or updating the app
+    // mid-lockout would clear the lockout.
     private struct LockoutInfo: Codable {
         let deadline: Date
-        let uptimeAtSet: TimeInterval
     }
 
     private func checkCurrentLockout() -> Date? {
@@ -233,13 +193,10 @@ final class PINService {
     private func resolveLockout(_ lockoutInfo: LockoutInfo?) -> Date? {
         guard let lockoutInfo else { return nil }
 
-        // ponytail: uptimeAtSet stays on LockoutInfo for the clock-rollback guard's
-        // original design intent, but the reboot-vs-no-reboot branches this used to
-        // have both reduced to the same `deadline > Date()` check, so they were
-        // merged into one. Ceiling: doesn't catch an active mid-runtime clock
-        // rollback (only the absolute Date is trusted). Upgrade path: compare
-        // (deadline - uptimeAtSet) against (now - currentUptime) if that scenario
-        // needs covering.
+        // ponytail: only the absolute Date is trusted, so moving the device clock
+        // forward ends a lockout early. Upgrade path: also store
+        // ProcessInfo.systemUptime and compare elapsed uptime, which needs reason
+        // 35F9.1 (system boot time) in PrivacyInfo.xcprivacy.
         if lockoutInfo.deadline > Date() {
             return lockoutInfo.deadline
         } else {
@@ -255,10 +212,7 @@ final class PINService {
 
     private func setLockoutDeadline(lockoutSeconds: Int) -> Date {
         let deadline = Date().addingTimeInterval(TimeInterval(lockoutSeconds))
-        let lockoutInfo = LockoutInfo(
-            deadline: deadline,
-            uptimeAtSet: ProcessInfo.processInfo.systemUptime
-        )
+        let lockoutInfo = LockoutInfo(deadline: deadline)
         cachedLockoutInfo = .some(lockoutInfo)
         do {
             let encoded = try JSONEncoder().encode(lockoutInfo)
