@@ -8,6 +8,7 @@ number that shipped it.
 
 ## Unreleased
 
+- Insights: tapping "See … in detail" now scrolls to Breakdown without a sudden jump at the end, and scrolling back up no longer snaps you back down.
 - Activity filters: "Custom…" dates now open in a small sheet instead of a full-screen one, and the amount filter uses the same keyboard buttons as the rest of the app, with arrows to move between Min and Max.
 - CSV/XLSX import: categories called "Formazione" or "Rimborsi" are now matched to your Education and Refund categories instead of asking you to create new ones.
 - Italian: translated the texts that still showed in English (Appearance, iCloud restore, recurring series, health score, calculator buttons and more), and the "Home" receipt category now reads "Casa".
