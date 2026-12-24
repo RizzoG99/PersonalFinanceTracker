@@ -9,6 +9,8 @@ number that shipped it.
 ## Unreleased
 
 - Settings: a new "Privacy Policy" row opens the app's privacy policy in your browser.
+- In Italian, the messages iOS shows when the app asks to use Face ID and the camera are now in Italian too.
+- PIN: if you set your PIN before mid-August and have only unlocked with Face ID since then, the app may no longer accept that PIN. Tap "Forgot PIN?" on the lock screen and confirm with Face ID to choose a new one; your data stays as it is. If you've typed your PIN at least once since then, nothing changes.
 - Recurring: a new recurring transaction can now start on a future date, up to a year ahead, like a salary due next week. Until that day it shows among upcoming payments and in Recurring and counts in Safe to Spend if it's due before payday; it is added to Activity when you open the app on or after its date. If you pick a future date without Repeat, the form now says why it can't be saved.
 - Goals: a recurring transfer that isn't recorded automatically now says so on the goal, and no longer counts toward the estimated month. You can switch it to automatic by editing it, and choose whether to record the past dates.
 - Recurring: editing "this and future" on a stopped recurring payment no longer deletes later entries; save errors are now shown.
