@@ -1,0 +1,40 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSCameraUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Used to scan receipts and fill in transaction details. Photos are processed on your device and are never saved or uploaded."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serve per scansionare gli scontrini e compilare i dettagli delle transazioni. Le foto vengono elaborate sul dispositivo e non vengono mai salvate né caricate online."
+          }
+        }
+      }
+    },
+    "NSFaceIDUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Authentication is required to unlock your financial data."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'autenticazione è necessaria per sbloccare i tuoi dati finanziari."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
