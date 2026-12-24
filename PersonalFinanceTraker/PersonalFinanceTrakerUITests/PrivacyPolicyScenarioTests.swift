@@ -1,25 +1,34 @@
+//
+//  PrivacyPolicyScenarioTests.swift
+//  PersonalFinanceTrakerUITests
+//
+//  #466: Settings has a Privacy Policy row, and tapping it opens the browser.
+//
+
 import XCTest
 
 final class PrivacyPolicyScenarioTests: ScenarioTestCase {
     @MainActor
-    func testPrivacyPolicyIsReachableInSettings() throws {
+    func testS1_privacyPolicyOpensFromSettings() throws {
         let app = launchApp()
         let settings = UIDevice.current.userInterfaceIdiom == .pad
             ? app.collectionViews["Sidebar"].staticTexts["Settings"].firstMatch
             : app.buttons["Open profile"]
-        XCTAssertTrue(settings.waitForExistence(timeout: 30))
+        // 60 s: a pass's first launch after a simulator cold boot can stall (#341).
+        XCTAssertTrue(settings.waitForExistence(timeout: 60), "no way into Settings")
         settings.tap()
+        XCTAssertTrue(app.textFields["Name"].waitForExistence(timeout: 10), "Settings did not open")
 
-        let form = app.collectionViews.containing(.segmentedControl, identifier: nil).firstMatch
-        XCTAssertTrue(form.waitForExistence(timeout: 10))
-        let policy = form.descendants(matching: .any)["settings.privacyPolicy"].firstMatch
-        for _ in 0..<20 {
-            if policy.exists && policy.isHittable { break }
-            form.swipeUp(velocity: .slow)
-        }
-
-        XCTAssertTrue(policy.exists && policy.isHittable, "The privacy policy should be reachable in Settings")
+        let policy = app.descendants(matching: .any)["settings.privacyPolicy"].firstMatch
+        XCTAssertTrue(scrollUntil(drag: { scrollUp(app) }) { policy.exists && policy.isHittable },
+                      "no Privacy Policy row in Settings")
         XCTAssertEqual(policy.label, "Privacy Policy")
-        shoot(app, "PrivacyPolicy")
+        shoot(app, "S1")
+        try auditAccessibility(app, "S1", screens: "Settings")
+
+        // Only that the browser opens: the page itself needs the network.
+        policy.tap()
+        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 20), "the row did not open the browser")
     }
 }
