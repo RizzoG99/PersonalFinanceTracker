@@ -223,13 +223,48 @@ final class EditAddTransactionViewModel {
 
     /// Name is optional: a blank name renders the localized category as the title in the list
     /// (TransactionItemView), so validity is amount + a non-future date + a category (or a goal for
-    /// transfers). The date check is skipped in rule mode — an imported rule's `startDate` is
-    /// legitimately in the future (it's `RecurrenceSuggestion.nextDate`), and this date is shown
-    /// read-only there anyway (see TransactionFormView), never something the user just typed.
+    /// transfers). A new recurring transaction may also start later (#472). The date check is
+    /// skipped in rule mode — a rule's `startDate` can be in the future, and it's shown read-only
+    /// there anyway (see TransactionFormView), never something the user just typed.
     var isFormValid: Bool {
         amount > 0 &&
-        (editingRule != nil || date <= Date.now) &&
+        (editingRule != nil || date <= Date.now || isScheduled) &&
         (transactionType == .transfer ? selectedGoal != nil : selectedCategory != nil)
+    }
+
+    private var isAddMode: Bool { editingItem == nil && editingRule == nil }
+
+    /// A new recurring transaction whose first occurrence is still ahead (#472): saving creates
+    /// only the rule, and the materialization pass records that occurrence when it's due.
+    var isScheduled: Bool {
+        isAddMode && isRecurring && date > .now && date <= latestDate
+    }
+
+    /// A year ahead, as far as `nextOccurrence` looks, so Recurring can always show the first date.
+    /// No limit when editing: the picker must not move a date that is already saved.
+    var latestDate: Date {
+        guard isAddMode else { return .distantFuture }
+        return Calendar.current.date(byAdding: .year, value: 1, to: .now) ?? .distantFuture
+    }
+
+    /// Shown under the date when it's in the future: when it will be recorded, or why Save is off.
+    var dateNote: String? {
+        guard editingRule == nil, date > .now else { return nil }
+        if isScheduled {
+            return String(localized: "It will be recorded on \(Self.mediumDateFormatter.string(from: date)).")
+        }
+        guard isAddMode else { return String(localized: "Choose today or an earlier date.") }
+        // Repeat on but not schedulable: past `latestDate`, which only a scan or a draft can set.
+        return isRecurring
+            ? String(localized: "Choose a date within the next year.")
+            : String(localized: "Choose today or an earlier date, or turn on Repeat.")
+    }
+
+    /// The "Keep adding" toast. Read it before `resetForm()`.
+    var savedMessage: String {
+        isScheduled
+            ? String(localized: "Scheduled for \(Self.mediumDateFormatter.string(from: date))")
+            : String(localized: "Transaction saved")
     }
 
     /// Widget reviews arrive with a complete draft, and the scan shortcut arrives with a receipt
@@ -458,9 +493,12 @@ final class EditAddTransactionViewModel {
 
     /// Creates the rule and immediately materializes its first occurrence, so the new
     /// transaction is visible right away instead of waiting for the next launch/foreground pass.
+    /// A future start (#472) creates only the rule: recording it now would count money that
+    /// hasn't moved yet.
     func saveRecurringTransaction() async throws {
         guard let ruleInput = buildRecurrenceRuleInput() else { return }
         try await repo.addRecurrenceRule(ruleInput)
+        guard ruleInput.startDate <= .now else { return }
         let firstOccurrence = TransactionInput(
             timestamp: ruleInput.startDate,
             amount: ruleInput.amount,

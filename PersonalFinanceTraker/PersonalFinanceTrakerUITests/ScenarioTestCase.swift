@@ -235,6 +235,17 @@ class ScenarioTestCase: XCTestCase {
         // finding doesn't move when the form is scrolled; no cause found in the app (#274, #474).
         ("AddTransaction", "Dynamic Type font sizes are partially unsupported", ["Date"], 474),
         ("AddTransaction", "Dynamic Type font sizes are partially unsupported", ["Group a trip's expenses*"], 274),
+        // The same rows with a note under the date (#472's S1 and S6 only, and not at AX sizes, where
+        // they aren't reported). The AX-XXXL screenshots show every one of these texts scaled and whole.
+        ("AddTransactionDateNote", "Dynamic Type font sizes are partially unsupported", [
+            "It will be recorded on *", "Choose today or an earlier date, or turn on Repeat.", "Amount",
+        ], 474),
+        ("AddTransactionDateNote", "Dynamic Type font sizes are unsupported", ["Part of a trip?"], 474),
+        ("AddTransactionDateNote", "Text clipped", ["Part of a trip?"], 474),
+        ("AddTransactionDateNote", "Text clipped", ["Group a trip's expenses*"], 274),
+        // The name field, in S6 on iPad only: its short text is whole.
+        ("ipad-light-AddTransactionS6", "Text clipped", ["value=Future salary"], 474),
+        ("ipad-dark-AddTransactionS6", "Text clipped", ["value=Future salary"], 474),
         // The same form editing a trip's expense, over the trip (#469's S1 only, so the unnamed
         // element can't hide one on another screen); and on iPad light an element the audit doesn't name.
         ("TripExpenseEditor", "Dynamic Type font sizes are partially unsupported", ["Date", "Choose which one"], 474),
@@ -508,7 +519,7 @@ class ScenarioTestCase: XCTestCase {
     }
 
     /// Set by `scripts/xcb scenarios` per pass; labels the attachments.
-    private var variant: String {
+    var variant: String {
         ProcessInfo.processInfo.environment["SCENARIO_VARIANT"] ?? ""
     }
 }

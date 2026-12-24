@@ -342,6 +342,8 @@ private extension PersonalFinanceTrakerApp {
     /// `-seedRecurringRules <1|2>` (#253) replaces recurring rules with "Rule A" (and "Rule B"),
     /// each with a transaction from an hour ago, so it sits at the top of Activity. Runs after the
     /// performance seeder, which deletes rules and transactions.
+    /// With `-rulesStartToday` (#472) they start late today and nothing is recorded: a rule saved
+    /// earlier with a future start, on its first day.
     @MainActor
     func seedRecurringRulesIfRequested() {
         #if DEBUG
@@ -349,13 +351,17 @@ private extension PersonalFinanceTrakerApp {
         guard count > 0 else { return }
         let context = AppContainer.shared.mainContext
         try? context.delete(model: RecurrenceRule.self)
-        let date = Date.now.addingTimeInterval(-3600)
+        let startsToday = ProcessInfo.processInfo.arguments.contains("-rulesStartToday")
+        let date = startsToday
+            ? Calendar.current.date(bySettingHour: 23, minute: 59, second: 0, of: .now)!
+            : Date.now.addingTimeInterval(-3600)
         for (index, title) in ["Rule A", "Rule B"].prefix(count).enumerated() {
             let rule = RecurrenceRule(
-                frequency: .monthly, interval: 1, startDate: date, lastMaterializedDate: date,
+                frequency: .monthly, interval: 1, startDate: date, lastMaterializedDate: startsToday ? nil : date,
                 amount: -10, note: title, category: "Streaming Services", currencyCode: "EUR"
             )
             context.insert(rule)
+            if startsToday { continue }
             // A second apart: Activity sorts by timestamp alone, so equal ones can swap between runs.
             context.insert(TransactionModel(
                 timestamp: date.addingTimeInterval(Double(index)), amount: -10, note: title,

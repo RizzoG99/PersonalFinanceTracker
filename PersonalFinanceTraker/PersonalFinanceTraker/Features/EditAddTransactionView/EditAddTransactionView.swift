@@ -31,6 +31,7 @@ struct EditAddTransactionView: View {
     @State private var refocusToken = 0
     @State private var savedCount = 0
     @State private var showSavedToast = false
+    @State private var savedMessage = ""
     @State private var didFocusOnAmount = false
     @State private var toastTask: Task<Void, Never>?
     /// Keeps a second tap on Save from running a second rule save.
@@ -96,7 +97,7 @@ struct EditAddTransactionView: View {
         .sensoryFeedback(.success, trigger: savedCount)
         .overlay(alignment: .top) {
             if showSavedToast {
-                ToastBanner(icon: "checkmark.circle.fill", message: String(localized: "Transaction saved")) {
+                ToastBanner(icon: "checkmark.circle.fill", message: savedMessage) {
                     EmptyView()
                 }
                 .accessibilityElement(children: .combine)
@@ -414,6 +415,7 @@ struct EditAddTransactionView: View {
                     // correction is exactly what the learned tier needs.
                     await viewModel.recordReceiptLearningIfNeeded()
                     if viewModel.addAnother {
+                        savedMessage = viewModel.savedMessage
                         viewModel.resetForm()
                         savedCount += 1     // fires .sensoryFeedback(.success)
                         refocusToken += 1   // clears + re-focuses Amount (Task 2)

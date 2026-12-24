@@ -563,6 +563,106 @@ struct EditAddTransactionViewModelTests {
     }
 }
 
+// MARK: - Future start (#472)
+
+extension EditAddTransactionViewModelTests {
+    private func daysAhead(_ days: Int) -> Date {
+        Calendar.current.date(byAdding: .day, value: days, to: .now)!
+    }
+
+    @MainActor
+    private func salaryForm(repo: any ITransactionRepository = MockTransactionRepository(), date: Date) -> EditAddTransactionViewModel {
+        let vm = EditAddTransactionViewModel(repo: repo)
+        vm.transactionName = "Salary"
+        vm.amount = 1500
+        vm.transactionType = .income
+        vm.selectedCategory = incomeCat()
+        vm.isRecurring = true
+        vm.date = date
+        return vm
+    }
+
+    @Test @MainActor func futureDateIsValidOnlyWhileRepeating() {
+        let vm = salaryForm(date: daysAhead(4))
+        #expect(vm.isFormValid)
+        #expect(vm.isScheduled)
+
+        vm.isRecurring = false
+        #expect(!vm.isFormValid)
+        #expect(vm.dateNote == String(localized: "Choose today or an earlier date, or turn on Repeat."))
+    }
+
+    @Test @MainActor func futureStartIsCappedAtAYear() {
+        let nextYear = Calendar.current.date(byAdding: .year, value: 1, to: .now)!
+        let vm = salaryForm(date: nextYear)
+        #expect(vm.isFormValid)
+
+        vm.date = Calendar.current.date(byAdding: .day, value: 1, to: nextYear)!
+        #expect(!vm.isFormValid)
+        #expect(vm.dateNote == String(localized: "Choose a date within the next year."))
+    }
+
+    @Test @MainActor func messagesNameTheScheduledDate() {
+        let day = daysAhead(4)
+        let shown = day.formatted(date: .abbreviated, time: .omitted)
+        let vm = salaryForm(date: day)
+        #expect(vm.dateNote == String(localized: "It will be recorded on \(shown)."))
+        #expect(vm.savedMessage == String(localized: "Scheduled for \(shown)"))
+
+        vm.resetForm()
+        #expect(vm.dateNote == nil)
+        #expect(vm.savedMessage == String(localized: "Transaction saved"))
+    }
+
+    @Test @MainActor func editingATransactionKeepsItsDateRules() {
+        let vm = makeVM(editingItem: .test(timestamp: daysAhead(4), amount: -10, category: "Food"))
+        vm.date = daysAhead(4)
+        #expect(!vm.isFormValid)
+        #expect(vm.dateNote == String(localized: "Choose today or an earlier date."))
+        #expect(vm.latestDate == .distantFuture)
+    }
+
+    @Test @MainActor func savingAFutureStartRecordsNothingYet() async throws {
+        let mock = MockTransactionRepository()
+        let vm = salaryForm(repo: mock, date: daysAhead(4))
+
+        try await vm.saveRecurringTransaction()
+
+        let rule = try #require(mock.addRecurrenceRuleCalls.first)
+        #expect(rule.startDate == vm.date)
+        #expect(rule.lastMaterializedDate == nil)
+        #expect(mock.materializeOccurrencesCalls.isEmpty)
+    }
+
+    /// End to end against the real store: nothing before the day, one row on it, then the cadence.
+    @Test @MainActor func futureStartIsRecordedOnceOnItsDay() async throws {
+        let schema = Schema([TransactionModel.self, CategoryModel.self, RecurrenceRule.self])
+        let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        let actor = TransactionActor(modelContainer: try ModelContainer(for: schema, configurations: [config]))
+        let service = RecurrenceMaterializationService()
+        let calendar = Calendar.current
+        let start = daysAhead(4)
+        let vm = salaryForm(repo: actor, date: start)
+        // `incomeCat()` lives in another container.
+        vm.selectedCategory = nil
+        vm.transactionType = .transfer
+        vm.selectedGoal = .test(name: "Trip", targetAmount: 1000)
+        try await vm.saveRecurringTransaction()
+
+        #expect(try await service.materialize(using: actor, today: .now) == false)
+        #expect(try await actor.fetchAll().isEmpty)
+
+        let morning = calendar.startOfDay(for: start)
+        #expect(try await service.materialize(using: actor, today: morning))
+        #expect(try await service.materialize(using: actor, today: morning) == false)
+        #expect(try await actor.fetchAll().map(\.timestamp) == [morning])
+
+        let nextMonth = calendar.date(byAdding: .month, value: 1, to: start)!
+        #expect(try await service.materialize(using: actor, today: nextMonth))
+        #expect(try await actor.fetchAll().count == 2)
+    }
+}
+
 extension EditAddTransactionViewModelTests {
     @Test @MainActor func buildRecurrenceRuleInputPreservingKeepsCadenceAndUpdatesTemplate() async throws {
         let originalStart = Date(timeIntervalSince1970: 1_735_689_600) // 2025-01-01
