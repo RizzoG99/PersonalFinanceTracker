@@ -68,7 +68,8 @@ enum RecurrenceOccurrenceCalculator {
 }
 
 extension RecurrenceRuleSnapshot {
-    /// The next occurrence within a year of `date`, nil when there is none.
+    /// The next occurrence within a year of `date`, nil when there is none. One that is already
+    /// recorded doesn't count: today's is recorded from midnight, before its own time of day (#472).
     ///
     /// ponytail: the year keeps the walk short; a rule repeating every 2+ years shows no date
     /// until it's within a year, and sorts last until then.
@@ -78,7 +79,7 @@ extension RecurrenceRuleSnapshot {
             interval: interval,
             startDate: startDate,
             ruleEndDate: endDate,
-            since: date,
+            since: max(date, lastMaterializedDate ?? date),
             through: Calendar.current.date(byAdding: .year, value: 1, to: date) ?? date
         ).first
     }
