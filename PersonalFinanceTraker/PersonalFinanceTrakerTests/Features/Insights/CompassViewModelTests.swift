@@ -282,6 +282,53 @@ struct CompassViewModelTests {
         #expect(vm.loadTask == nil)
     }
 
+    // #471: a planned-only transfer records nothing, so it isn't part of the goal's pace.
+    @Test func goalPaceCountsOnlyAutomaticTransfers() async throws {
+        let calendar = Calendar.current
+        let goal = GoalSnapshot.test(name: "Holiday", targetAmount: 1000)
+        // One cycle and ten days old, cursor on the start: the last due date is ~10 days back.
+        // Start of day: the occurrence calculator drops fractions of a second.
+        let today = calendar.startOfDay(for: .now)
+        let start = try #require(calendar.date(byAdding: .day, value: -10, to: calendar.date(byAdding: .month, value: -1, to: today)!))
+        let planned = RecurrenceRuleSnapshot.test(
+            startDate: start, lastMaterializedDate: start, autoRecord: false,
+            amount: -200, category: "→ Holiday", goalId: goal.id
+        )
+        let automatic = RecurrenceRuleSnapshot.test(startDate: .now, amount: -50, category: "→ Holiday", goalId: goal.id)
+        let repo = MockTransactionRepository()
+        repo.stubbedRecurrenceRules = [planned]
+        let vm = CompassViewModel(repo: repo)
+        await vm.reloadData()
+
+        #expect(vm.projection(for: goal).monthlyPace == 0)
+        #expect(vm.projection(for: goal).source == .recent)
+        let transfers = vm.plannedOnlyTransfers(for: goal)
+        #expect(transfers.map(\.rule.id) == [planned.id])
+        #expect(transfers.first?.missedDue == calendar.date(byAdding: .month, value: 1, to: start))
+
+        repo.stubbedRecurrenceRules = [planned, automatic]
+        await vm.reloadData()
+
+        #expect(vm.projection(for: goal).monthlyPace == 50)
+        #expect(vm.projection(for: goal).source == .planned)
+        #expect(vm.plannedOnlyTransfers(for: goal).map(\.rule.id) == [planned.id])
+        #expect(vm.hasPlannedOnlyTransfer(for: goal))
+
+        // Recorded, cursor not moved yet (the iPad shell runs no matching pass after a save):
+        // the date is no longer reported as missed.
+        let due = try #require(calendar.date(byAdding: .month, value: 1, to: start))
+        repo.stubbedTransactions = [.test(timestamp: due, amount: -200, category: "→ Holiday", goalId: goal.id)]
+        await vm.reloadData()
+
+        #expect(vm.plannedOnlyTransfers(for: goal).map(\.rule.id) == [planned.id])
+        #expect(vm.plannedOnlyTransfers(for: goal).first?.missedDue == nil)
+
+        repo.stubbedRecurrenceRules = [automatic]
+        await vm.reloadData()
+
+        #expect(!vm.hasPlannedOnlyTransfer(for: goal))
+    }
+
     private func makeVM(transactions: [TransactionSnapshot]) async -> CompassViewModel {
         let repo = MockTransactionRepository()
         repo.stubbedTransactions = transactions

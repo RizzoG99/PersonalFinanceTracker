@@ -293,10 +293,25 @@ private extension PersonalFinanceTrakerApp {
                 frequency: .monthly, interval: 1, startDate: cursor, lastMaterializedDate: cursor,
                 autoRecord: false, amount: -35, note: "Palestra", category: "Gym & Fitness", currencyCode: "EUR"
             ))
+            // `-goalTransferNotDue` (#471): the transfer's next date is still ahead, nothing missed.
+            let goalCursor = ProcessInfo.processInfo.arguments.contains("-goalTransferNotDue")
+                ? monthsAgo(1, plusDays: -10) : cursor
             context.insert(RecurrenceRule(
-                frequency: .monthly, interval: 1, startDate: cursor, lastMaterializedDate: cursor,
+                frequency: .monthly, interval: 1, startDate: goalCursor, lastMaterializedDate: goalCursor,
                 autoRecord: false, amount: -200, note: "", category: "→ Emergency fund", currencyCode: "EUR", goalId: goal.id
             ))
+        }
+        // `-goalTransferSuggestion` (#471): two identical transfers into a goal and no rule, so
+        // Plan suggests planning for the transfer.
+        if ProcessInfo.processInfo.arguments.contains("-goalTransferSuggestion") {
+            let goal = GoalModel(name: "Holiday", targetAmount: 2000)
+            context.insert(goal)
+            for months in [2, 1] {
+                context.insert(TransactionModel(
+                    timestamp: monthsAgo(months, plusDays: -5),
+                    amount: -200, note: "", category: "→ Holiday", goalId: goal.id
+                ))
+            }
         }
         // `-clearBudgets` (#214): with no rules either, iPhone Plan shows its welcome state.
         if ProcessInfo.processInfo.arguments.contains("-clearBudgets") {
@@ -531,7 +546,7 @@ private extension PersonalFinanceTrakerApp {
                 let start = calendar.date(byAdding: .day, value: 10, to: monthsFromNow(-1))!
                 context.insert(RecurrenceRule(
                     frequency: .monthly, interval: 1, startDate: start, lastMaterializedDate: start,
-                    autoRecord: false, amount: -monthlyRule, note: "", category: "→ \(name)", currencyCode: "EUR", goalId: goal.id
+                    amount: -monthlyRule, note: "", category: "→ \(name)", currencyCode: "EUR", goalId: goal.id
                 ))
             }
             return goal

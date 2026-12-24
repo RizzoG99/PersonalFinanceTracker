@@ -8,6 +8,8 @@ number that shipped it.
 
 ## Unreleased
 
+- Goals: a recurring transfer that isn't recorded automatically now says so on the goal, and no longer counts toward the estimated month. You can switch it to automatic by editing it, and choose whether to record the past dates.
+- Recurring: editing "this and future" on a stopped recurring payment no longer deletes later entries; save errors are now shown.
 - Settings: VoiceOver now announces the name field as "Name", and its empty-field hint is the shorter "Your name", so it is no longer cut off at the largest text sizes.
 - Insights: tapping "See … in detail" now scrolls to Breakdown without a sudden jump at the end, and scrolling back up no longer snaps you back down.
 - Activity filters: "Custom…" dates now open in a small sheet instead of a full-screen one, and the amount filter uses the same keyboard buttons as the rest of the app, with arrows to move between Min and Max.

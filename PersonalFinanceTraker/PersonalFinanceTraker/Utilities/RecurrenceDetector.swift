@@ -37,6 +37,12 @@ struct RecurrenceSuggestion: Identifiable, Sendable {
     /// Recording transactions for the user needs more than two matching payments.
     var offersAutoRecord: Bool { amountsIdentical && occurrenceCount >= 3 }
 
+    /// A goal transfer confirmed without auto-record adds nothing to the goal (#471).
+    /// - Parameter autoRecord: the card's switch, ignored when it isn't offered.
+    func leavesGoalUnchanged(autoRecord: Bool) -> Bool {
+        goalId != nil && !(autoRecord && offersAutoRecord)
+    }
+
     /// A forecast-only rule (or auto-record, when the user opts in) anchored on the latest payment,
     /// which is also its cursor: that payment is covered, the next is one cycle later. Anchoring on
     /// the first payment instead put due dates on its day of the month, so a series that drifted a
@@ -226,8 +232,11 @@ enum RecurrenceDetector {
 
     /// The due date of a forecast-only expense rule whose payment never arrived: its match
     /// window has closed and nothing paid it. Drives "Do you still pay X?".
+    /// - Parameter paidThrough: a cursor matched by `paidThrough` that isn't written to the rule
+    ///   yet; nil uses the rule's own.
     static func missedOccurrence(
         rule: RecurrenceRuleSnapshot,
+        paidThrough: Date? = nil,
         today: Date = .now,
         calendar: Calendar = .current
     ) -> Date? {
@@ -241,7 +250,7 @@ enum RecurrenceDetector {
             interval: rule.interval,
             startDate: rule.startDate,
             ruleEndDate: rule.endDate,
-            since: rule.lastMaterializedDate,
+            since: paidThrough ?? rule.lastMaterializedDate,
             through: today.addingTimeInterval(-window),
             calendar: calendar
         ).first

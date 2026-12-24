@@ -5,6 +5,7 @@ struct GoalsSection: View {
     @Binding var showingAddGoal: Bool
     let transferTotal: (GoalSnapshot) -> Decimal
     let projection: (GoalSnapshot) -> GoalProjection
+    let hasPlannedOnlyTransfer: (GoalSnapshot) -> Bool
     let onSelectGoal: (GoalSnapshot) -> Void
     let onDeleteGoal: (GoalSnapshot) -> Void
 
@@ -66,7 +67,10 @@ struct GoalsSection: View {
     }
 
     private func card(_ goal: GoalSnapshot) -> some View {
-        GoalCard(goal: goal, currentAmount: transferTotal(goal), projection: projection(goal)) {
+        GoalCard(
+            goal: goal, currentAmount: transferTotal(goal), projection: projection(goal),
+            hasPlannedOnlyTransfer: hasPlannedOnlyTransfer(goal)
+        ) {
             onSelectGoal(goal)
         }
         // Cards fill their column: height follows content now, so a wide iPad column no longer

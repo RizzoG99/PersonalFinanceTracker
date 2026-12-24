@@ -63,7 +63,8 @@ final class CompassViewModel {
     }
     private var categories: [CategorySnapshot] = []
     private var allRules: [RecurrenceRuleSnapshot] = []
-    /// Active recurring transfers into goals — the "planned" pace of a goal projection (#192).
+    /// Active recurring transfers into goals. The automatic ones are the "planned" pace of a goal
+    /// projection (#192); the planned-only ones record nothing, so they don't count (#471).
     private var goalRules: [RecurrenceRuleSnapshot] = []
     private var expenseTransactions: [TransactionSnapshot] = []
 
@@ -355,11 +356,35 @@ final class CompassViewModel {
 
     func projection(for goal: GoalSnapshot) -> GoalProjection {
         let planned = goalRules
-            .filter { $0.goalId == goal.id }
+            .filter { $0.goalId == goal.id && $0.autoRecord }
             .reduce(Decimal(0)) { $0 + abs(currencyService.convertToBase($1.monthlyEquivalent, from: $1.currencyCode)) }
         let transfers = transactions
             .filter { $0.goalId == goal.id }
             .map { (date: $0.timestamp, amount: currencyService.convertToBase($0.amount, from: $0.currencyCode)) }
         return GoalProjection.make(goal: goal, saved: transferTotal(for: goal), plannedMonthly: planned, transfers: transfers)
+    }
+
+    /// A recurring transfer into a goal that records nothing by itself (#471).
+    struct PlannedTransfer: Identifiable, Equatable {
+        let rule: RecurrenceRuleSnapshot
+        /// The due date that went by with no payment, if any.
+        let missedDue: Date?
+        var id: UUID { rule.id }
+    }
+
+    func plannedOnlyTransfers(for goal: GoalSnapshot) -> [PlannedTransfer] {
+        goalRules
+            .filter { $0.goalId == goal.id && !$0.autoRecord }
+            .map { rule in
+                // A payment just recorded clears the date before the rule's cursor is moved:
+                // the iPad shell runs no matching pass after a save.
+                let paid = RecurrenceDetector.paidThrough(rule: rule, transactions: transactions)?.cursor
+                return PlannedTransfer(rule: rule, missedDue: RecurrenceDetector.missedOccurrence(rule: rule, paidThrough: paid))
+            }
+    }
+
+    /// The goal card only needs to know that there is one, so it skips the payment matching.
+    func hasPlannedOnlyTransfer(for goal: GoalSnapshot) -> Bool {
+        goalRules.contains { $0.goalId == goal.id && !$0.autoRecord }
     }
 }

@@ -199,6 +199,11 @@ struct TransactionFormView: View {
                                 // changes these — changing startDate would shift every future
                                 // occurrence date.
                                 LabeledContent("Frequency", value: rule.frequency.cadenceLabel(interval: rule.interval))
+                                if viewModel.showsAutoRecordSwitch {
+                                    Toggle("Record it for me each time", isOn: $viewModel.autoRecord)
+                                        .tint(.accentIndigo)
+                                        .accessibilityIdentifier("autoRecordToggle")
+                                }
                             } else {
                                 Picker("Frequency", selection: $viewModel.recurrenceFrequency) {
                                     ForEach(RecurrenceFrequency.allCases, id: \.self) { freq in

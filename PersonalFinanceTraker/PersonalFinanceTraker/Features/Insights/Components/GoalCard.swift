@@ -9,6 +9,8 @@ struct GoalCard: View {
     let goal: GoalSnapshot
     let currentAmount: Decimal
     let projection: GoalProjection
+    /// A recurring transfer into this goal records nothing by itself (#471).
+    let hasPlannedOnlyTransfer: Bool
     let onTap: () -> Void
 
     private var progress: Double {
@@ -71,6 +73,13 @@ struct GoalCard: View {
                     }
 
                     GoalProjectionLine(projection: projection)
+
+                    if hasPlannedOnlyTransfer {
+                        Label("Not recorded automatically", systemImage: "hand.tap")
+                            .font(.caption)
+                            .foregroundStyle(.textMid)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 // Fills the grid row's height (content pinned to the top), so neighbours match.
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

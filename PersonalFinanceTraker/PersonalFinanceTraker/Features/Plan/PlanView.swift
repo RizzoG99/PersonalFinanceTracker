@@ -79,6 +79,7 @@ struct PlanView: View {
                             showingAddGoal: $compass.showingAddGoal,
                             transferTotal: compassViewModel.transferTotal(for:),
                             projection: compassViewModel.projection(for:),
+                            hasPlannedOnlyTransfer: compassViewModel.hasPlannedOnlyTransfer(for:),
                             onSelectGoal: { compassViewModel.selectedGoal = $0 },
                             onDeleteGoal: compassViewModel.deleteGoal
                         )
@@ -148,7 +149,7 @@ struct PlanView: View {
             .presentationBackground { AppBackground() }
         }
         .sheet(item: $compass.selectedGoal) { goal in
-            GoalDetailSheet(goal: goal, viewModel: compassViewModel) {
+            GoalDetailSheet(goal: goal, viewModel: compassViewModel, materializationService: materializationService) {
                 compassViewModel.selectedGoal = nil
                 compassViewModel.beginEditingGoal(goal)
             }

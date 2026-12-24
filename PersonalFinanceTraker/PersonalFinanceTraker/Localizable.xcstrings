@@ -1054,6 +1054,62 @@
         }
       }
     },
+    "%lld past dates are not recorded. The first ones:\n%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld past dates are not recorded. The first ones:\n%@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld scadenze passate non sono registrate. Le prime:\n%@"
+          }
+        }
+      }
+    },
+    "%lld past dates are not recorded:\n%@" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld past date is not recorded:\n%@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld past dates are not recorded:\n%@"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld scadenza passata non è registrata:\n%@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld scadenze passate non sono registrate:\n%@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld recurring transactions found" : {
       "localizations" : {
         "en" : {
@@ -3981,6 +4037,22 @@
         }
       }
     },
+    "Confirming won't add money to the goal: you record each transfer yourself." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirming won't add money to the goal: you record each transfer yourself."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confermando non aggiungi soldi all'obiettivo: registri tu ogni trasferimento."
+          }
+        }
+      }
+    },
     "Continue" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4914,6 +4986,22 @@
         }
       }
     },
+    "Due %@, not recorded yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Due %@, not recorded yet"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scadenza del %@ non ancora registrata"
+          }
+        }
+      }
+    },
     "Duplicates" : {
       "localizations" : {
         "en" : {
@@ -5079,6 +5167,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modifica ricorrenza"
+          }
+        }
+      }
+    },
+    "Edit recurring transfer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit recurring transfer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifica trasferimento ricorrente"
           }
         }
       }
@@ -8710,6 +8814,22 @@
         }
       }
     },
+    "No, skip them" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No, skip them"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No, saltale"
+          }
+        }
+      }
+    },
     "None" : {
       "localizations" : {
         "en" : {
@@ -8772,6 +8892,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non è fissa"
+          }
+        }
+      }
+    },
+    "Not recorded automatically" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not recorded automatically"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non registrato in automatico"
           }
         }
       }
@@ -9795,6 +9931,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Registrala in automatico ogni volta"
+          }
+        }
+      }
+    },
+    "Record past dates too?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record past dates too?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registrare anche le scadenze passate?"
           }
         }
       }
@@ -12119,6 +12271,22 @@
         }
       }
     },
+    "The recurring transfer of %@ isn't recorded automatically. This goal grows only when you record it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The recurring transfer of %@ isn't recorded automatically. This goal grows only when you record it."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il trasferimento ricorrente di %@ non è registrato in automatico. L'obiettivo cresce solo quando lo registri."
+          }
+        }
+      }
+    },
     "The CSV transaction type determines this category's type." : {
       "localizations" : {
         "en" : {
@@ -13621,6 +13789,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "anni"
+          }
+        }
+      }
+    },
+    "Yes, record them" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yes, record them"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sì, registrale"
           }
         }
       }
