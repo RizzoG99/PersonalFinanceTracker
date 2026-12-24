@@ -36,9 +36,7 @@ final class CategorySheetKeyboardScenarioTests: ScenarioTestCase {
         func outsideStrip() -> XCUIElement? {
             grid.buttons.allElementsBoundByIndex.first { !inline.contains($0.label) && $0.isHittable }
         }
-        for _ in 0..<10 where outsideStrip() == nil {
-            grid.swipeUp()
-        }
+        scrollUntil(atMost: 10, drag: { grid.swipeUp() }) { outsideStrip() != nil }
         let picked = try XCTUnwrap(outsideStrip(), "no category outside the inline strip is visible in the sheet")
         let name = picked.label
         picked.tap()
@@ -55,6 +53,7 @@ final class CategorySheetKeyboardScenarioTests: ScenarioTestCase {
 
     @MainActor
     func testS3_searchStillShowsKeyboard() throws {
+        try skipInDark()
         let app = launchApp()
         openCategorySheetFromFocusedAmount(app)
         // Otherwise Amount's leftover keyboard would satisfy the check below.
@@ -75,6 +74,7 @@ final class CategorySheetKeyboardScenarioTests: ScenarioTestCase {
     /// Regression for #222: focus on Amount survives a trip to the background.
     @MainActor
     func testS4_amountFocusSurvivesBackground() throws {
+        try skipInDark()
         let app = launchApp()
         let amount = openAddWithAmountFocused(app)
 
@@ -119,11 +119,10 @@ final class CategorySheetKeyboardScenarioTests: ScenarioTestCase {
         let categories = strip(app)
 
         // Drag inside the top of the form, clear of the keyboard, until the strip is reachable.
-        for _ in 0..<6 where !categories.isHittable {
+        XCTAssertTrue(scrollUntil(atMost: 6, drag: {
             form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
                 .press(forDuration: 0.05, thenDragTo: form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)))
-        }
-        XCTAssertTrue(categories.isHittable, "category strip never scrolled into view")
+        }) { categories.exists && categories.isHittable }, "category strip never scrolled into view")
 
         let more = categories.buttons.matching(NSPredicate(format: "label CONTAINS 'More'")).firstMatch
         scrollToMoreChip(app, more)

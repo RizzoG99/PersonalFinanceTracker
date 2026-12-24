@@ -78,9 +78,7 @@ class TravelScenarioSteps: ScenarioTestCase {
             .matching(NSPredicate(format: "NOT label CONTAINS 'More'"))).tap()
         let note = app.textFields.matching(NSPredicate(format: "placeholderValue == 'Name (optional)'")).firstMatch
         // At accessibility sizes the categories are a column of rows, so Name starts far below.
-        for _ in 0..<12 where !note.exists {
-            dragFormUp(app)
-        }
+        scrollUntil(atMost: 12, drag: { dragFormUp(app) }) { note.exists }
         focus(note)
         note.typeText("Hotel")
         let add = app.buttons.matching(label("Add Transaction")).firstMatch
@@ -109,11 +107,9 @@ class TravelScenarioSteps: ScenarioTestCase {
     /// Short drags down the middle of the screen (the detail column on iPad) until it can be tapped.
     @MainActor
     func scrollTo(_ element: XCUIElement, in scrollView: XCUIElement) {
-        for _ in 0..<15 {
-            if element.waitForExistence(timeout: 1) && element.isHittable { return }
-            scrollUp(scrollView)
-        }
-        XCTFail("\(element) never scrolled into view")
+        _ = element.waitForExistence(timeout: 2)
+        XCTAssertTrue(scrollUntil(atMost: 15, drag: { scrollUp(scrollView) }) { element.exists && element.isHittable },
+                      "\(element) never scrolled into view")
     }
 
     /// The match on top: with sheets stacked, the screens underneath are still in the tree.

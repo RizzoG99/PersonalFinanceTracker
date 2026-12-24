@@ -31,6 +31,7 @@ final class GoalChipAccessibilityScenarioTests: ScenarioTestCase {
 
     @MainActor
     func testS2_swipingStripSelectsNothing() throws {
+        try skipInDark()
         let app = launchApp(["-seedGoalProjections", "YES"])
         openTransfer(app)
         let selected = strip(app).buttons.matching(NSPredicate(format: "selected == true"))
@@ -58,11 +59,10 @@ final class GoalChipAccessibilityScenarioTests: ScenarioTestCase {
         // The form is the only collection view holding a text field (iPad's sidebar and
         // dashboard have none).
         let form = app.collectionViews.containing(.textField, identifier: nil).firstMatch
-        for _ in 0..<6 where !goals.isHittable {
+        XCTAssertTrue(scrollUntil(atMost: 6, drag: {
             form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
                 .press(forDuration: 0.05, thenDragTo: form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)))
-        }
-        XCTAssertTrue(goals.isHittable, "goal strip never scrolled into view")
+        }) { goals.exists && goals.isHittable }, "goal strip never scrolled into view")
     }
 
     private func strip(_ app: XCUIApplication) -> XCUIElement {

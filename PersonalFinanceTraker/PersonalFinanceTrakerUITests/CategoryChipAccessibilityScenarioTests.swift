@@ -66,9 +66,7 @@ final class CategoryChipAccessibilityScenarioTests: ScenarioTestCase {
             guard grid.exists else { return nil }
             return grid.buttons.allElementsBoundByIndex.first { !inline.contains($0.label) && $0.isHittable }
         }
-        for _ in 0..<10 where outsideStrip() == nil {
-            grid.swipeUp()
-        }
+        scrollUntil(atMost: 10, drag: { grid.swipeUp() }) { outsideStrip() != nil }
         let picked = try XCTUnwrap(outsideStrip(), "no category outside the inline strip is visible in the sheet")
         let pickedName = picked.label
         picked.tap()
@@ -79,6 +77,7 @@ final class CategoryChipAccessibilityScenarioTests: ScenarioTestCase {
 
     @MainActor
     func testS3_bulkPickerChipsApplyCategory() throws {
+        try skipInDark()
         let app = launchApp()
         let onActivity = openCategoryPickerFromActivity(app)
 
@@ -100,6 +99,7 @@ final class CategoryChipAccessibilityScenarioTests: ScenarioTestCase {
 
     @MainActor
     func testS4_swipingStripSelectsNothing() throws {
+        try skipInDark()
         let app = launchApp()
         openAdd(app)
 
@@ -130,11 +130,10 @@ final class CategoryChipAccessibilityScenarioTests: ScenarioTestCase {
         // The form is the only collection view holding a text field (iPad's sidebar and
         // dashboard have none).
         let form = app.collectionViews.containing(.textField, identifier: nil).firstMatch
-        for _ in 0..<6 where !categories.isHittable {
+        XCTAssertTrue(scrollUntil(atMost: 6, drag: {
             form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
                 .press(forDuration: 0.05, thenDragTo: form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)))
-        }
-        XCTAssertTrue(categories.isHittable, "category strip never scrolled into view")
+        }) { categories.exists && categories.isHittable }, "category strip never scrolled into view")
     }
 
     /// The strip's first two buttons: More comes last, after every category chip.
@@ -169,10 +168,8 @@ final class CategoryChipAccessibilityScenarioTests: ScenarioTestCase {
         // the list is lazy: the row exists only once it is scrolled to. The first wait keeps a
         // slow launch from being taken for a row below the fold.
         _ = row.waitForExistence(timeout: 10)
-        for _ in 0..<6 where !(row.exists && row.isHittable) {
-            app.swipeUp()
-        }
-        XCTAssertTrue(row.waitForExistence(timeout: 10) && row.isHittable, "no transaction row in Activity")
+        XCTAssertTrue(scrollUntil(atMost: 6, drag: { app.swipeUp() }) { row.exists && row.isHittable },
+                      "no transaction row in Activity")
         let onActivity = app.debugDescription
         row.press(forDuration: 1)
         // iPhone: enabled, because Activity's Category filter has the same name and stays

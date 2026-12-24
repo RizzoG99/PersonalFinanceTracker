@@ -69,15 +69,17 @@ Done when the Plan section is published and the last round either was APPROVE or
 
 ## 6. Red, then green
 
-1. Write the scenario tests and run `scripts/xcb scenarios <Class>` on the unchanged code, before any fix. At least one test must go **red** for the reason the task is about. When the scenario matching the report stays green (device-only timing), add a narrower scenario or unit test that goes red on the root cause. Only when no test can go red at all, record why and what evidence replaces it in the Decision log; it goes under the PR's Limitations. Set project Evidence to Fix in progress.
-2. Implement. Use `$swiftui-pro` for UI changes.
-3. Rerun until every scenario passes on all five passes. Each new accessibility finding is either caused by the change (fix it) or pre-existing (file an issue per cause, then add an exact-label entry to `knownAccessibilityIssues`).
+Iterate on **one pass**: `PFT_SCENARIO_PASSES=<pass> scripts/xcb scenarios <Class>[/<testMethod>]`, with the pass that shows the problem (`iphone:light:large`, `iphone:dark:large`, `iphone:light:accessibility-extra-extra-extra-large`, `ipad:light:large` or `ipad:dark:large`). All five passes run once, when that pass is green.
 
-Done when `scripts/xcb scenarios <Class>` reports `"result": "Passed"`, every pass's `passed` equals its `total`, `flaky` is empty, and every planned scenario has its `S<k>-<Topic>-…` screenshot in every pass. A missing test method only shrinks `total`, so the screenshots are what prove every scenario ran.
+1. Write the scenario tests and run them on that one pass, on the unchanged code, before any fix. At least one test must go **red** for the reason the task is about. When the scenario matching the report stays green (device-only timing), add a narrower scenario or unit test that goes red on the root cause. Only when no test can go red at all, record why and what evidence replaces it in the Decision log; it goes under the PR's Limitations. Set project Evidence to Fix in progress.
+2. Implement. Use `$swiftui-pro` for UI changes.
+3. Rerun that one pass until it is green, then run `scripts/xcb scenarios <Class>` once for all five. If a pass fails there, iterate on that pass alone before the next full run. Each new accessibility finding is either caused by the change (fix it) or pre-existing (file an issue per cause, then add an exact-label entry to `knownAccessibilityIssues`).
+
+Done when `scripts/xcb scenarios <Class>` reports `"result": "Passed"`, every pass's `passed` plus `skipped` equals its `total`, `flaky` is empty, and every planned scenario has its `S<k>-<Topic>-…` screenshot in every pass it doesn't skip on purpose. A missing test method only shrinks `total`, so the screenshots are what prove every scenario ran.
 
 ## 7. Visual review
 
-Open the screenshots in `.build/scenarios/shots/` for every scenario: iPhone light, dark and AX-XXXL, and iPad light and dark. Check each against its *then*, plus:
+Open the screenshots in `.build/scenarios/shots/` for every scenario: iPhone light, dark and AX-XXXL, and iPad light and dark, less the passes a scenario skips on purpose. Check each against its *then*, plus:
 
 - app-theme consistency in light and dark;
 - nothing clipped or overlapping at large text sizes;
@@ -88,15 +90,15 @@ Done when every scenario screenshot was checked, each problem is fixed or record
 
 ## 8. Code review
 
-Review the diff in rounds as in [references/critique.md](references/critique.md), including its fallback when the critic is unavailable. After every fix:
-- rerun step 6's command;
+Review the diff in rounds as in [references/critique.md](references/critique.md), including its fallback when the critic is unavailable. After every fix, rerun the affected tests on one pass. Once the last round is done, and only if code or tests changed since step 6:
+- run `scripts/xcb scenarios <Class>` for all five passes;
 - run `scripts/xcb shots-diff` and repeat step 7 for every screenshot it lists under `review`.
 
 Done when the last round was APPROVE on the final diff, or its remaining findings are recorded as decided.
 
 ## 9. Full verification and PR
 
-1. Full verification runs in the cloud, on the PR: `CI` runs `scripts/xcb test`, and `Scenarios` runs the regression over every scenario class (step 4 reads both). The Mac runs only step 6's class: the regression takes over two hours here and blocks every other worktree. Edit no code or test after step 6's last run; if one changes, rerun step 6.
+1. Full verification runs in the cloud, on the PR: `CI` runs `scripts/xcb test`, and `Scenarios` runs the regression over every scenario class (step 4 reads both). The Mac runs only step 6's class: the regression takes over two hours here and blocks every other worktree. Edit no code or test after the last five-pass run; if one changes, repeat that run.
 2. Add the `CHANGELOG.md` Unreleased bullet for a visible change.
 3. Commit, push, and open the PR by following `$pft-pr-lifecycle` (its publish reference), with `Closes #<n>`. The Evidence table lists each scenario: red before or not, green after, and which screenshots were reviewed.
 4. Stay on the task until the PR's `CI` and `Scenarios` runs end. `Scenarios` is one job per pass, on the runner's older iOS: about an hour, and not a required check. Wait for them in the background (`gh run watch <run-id> --exit-status`, or the app's PR monitor when the session has one), then fetch each scenario pass's summary, screenshots and reports with `gh run download <run-id>`. **Triage** every failure, every `flaky` entry and every `S*-dynamictype-*.txt` report yourself, without asking the owner:
@@ -107,7 +109,7 @@ Done when the last round was APPROVE on the final diff, or its remaining finding
    - a Dynamic Type report: these findings don't fail on the runner, because that audit now and then reports every element on a screen. The same few labels on several passes are a defect: file it. Many labels on one test in one pass (a report stops at 20 lines) are that noise: leave them.
 
    To file a defect: search the open issues first (`gh issue list --search`) and add the evidence to a match instead of duplicating it. Otherwise create it from `.github/ISSUE_TEMPLATE/bug.md` with the run, the passes and the finding text, put it on the project as in step 0, and link it under Limitations. For an audit finding, also add its `knownAccessibilityIssues` entry to the PR: the one edit allowed after step 1's runs.
-5. Fill the issue's Evidence section (PR, commit, counts, what was not reproduced or not automated). Set project Evidence to Verified only when every scenario passed on all five passes without a retry (none of the task's scenarios in `flaky`) and its screenshots were reviewed. An unrelated flaky test doesn't block Verified; it goes under Limitations. Otherwise leave it at Fix in progress and say why.
+5. Fill the issue's Evidence section (PR, commit, counts, what was not reproduced or not automated). Set project Evidence to Verified only when every scenario passed on every pass it doesn't skip on purpose, without a retry (none of the task's scenarios in `flaky`) and its screenshots were reviewed. An unrelated flaky test doesn't block Verified; it goes under Limitations. Otherwise leave it at Fix in progress and say why.
 
 Done when `CI` has passed or the spending-limit exception is documented, the `Scenarios` run has ended, and the issue's Evidence names the PR and the run. Triage every failure from a job that ran, every `flaky` entry, and every Dynamic Type report as above.
 

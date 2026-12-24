@@ -78,6 +78,8 @@ scripts/xcb delete-sim   # drop this worktree's dedicated simulators
 
 - `scripts/xcb test` prints only a JSON summary; the full log goes to `.build/test.log`.
 - **Verify UI work with scenario tests.** `scripts/xcb scenarios [UITestClass]` runs `ScenarioTestCase` subclasses on iPhone and iPad. With no class it runs every `*ScenarioTests` class, which is the regression run: over two hours here, so leave it to the `Scenarios` workflow, which runs it on each PR as five parallel jobs on the runner's older iOS (not a required check). It prints a JSON summary, and screenshots land in `.build/scenarios/shots/` for review. The mechanics live in `ScenarioTestCase.swift` and the script.
+  - **While iterating, run one pass and only the tests you need**: `PFT_SCENARIO_PASSES=iphone:light:large scripts/xcb scenarios <Class>/<testMethod>`, on the device and appearance that show the problem. Run a class on all five passes once, before the PR. The simulator stays booted between one-pass runs, which saves about two minutes of cold start.
+  - A pass may skip a test on purpose (`skipInDark`, `skipInLargeText`, iPad-only): a good pass has `passed + skipped == total`.
   - Scenario tests are XCTest, because XCUITest requires it. The Swift Testing rule covers unit tests only.
   - They skip themselves under plain `scripts/xcb test` and in CI.
   - A failed test is retried once. One that passes on retry keeps `result` at `Passed`, but the summary lists it under `flaky` with its first failure. Report every `flaky` entry, for example in the PR's Limitations. `HarnessRetryProbe` checks this mechanism.

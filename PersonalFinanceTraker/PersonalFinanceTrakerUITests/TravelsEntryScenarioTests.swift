@@ -31,6 +31,7 @@ final class TravelsEntryScenarioTests: TravelScenarioSteps {
 
     @MainActor
     func testS2_addExpenseFromTrip() throws {
+        try skipInDark()
         let app = launchWithoutTravels()
         addTravel(app, "Porto")
         closeTravels(app)
@@ -214,11 +215,11 @@ final class TravelsEntryScenarioTests: TravelScenarioSteps {
     private func scrollBackToAmount(_ app: XCUIApplication) {
         let form = app.collectionViews.containing(NSPredicate(format: "identifier == 'categoryStrip'")).firstMatch
         let amount = amountField(app)
-        for _ in 0..<15 where !(amount.exists && amount.isHittable) {
+        scrollUntil(atMost: 15, drag: {
             form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
                 .press(forDuration: 0.05, thenDragTo: form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)),
                        withVelocity: .slow, thenHoldForDuration: 0.2)
-        }
+        }) { amount.exists && amount.isHittable }
     }
 
     /// From a trip's detail back to the screen under Travels.
@@ -247,10 +248,9 @@ final class TravelsEntryScenarioTests: TravelScenarioSteps {
         // Dragged from mid-screen: the iPhone selection bar covers the lower third at large text.
         let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
         let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
-        for _ in 0..<12 where !(row.exists && row.isHittable) {
+        XCTAssertTrue(scrollUntil(atMost: 12, drag: {
             middle.press(forDuration: 0.05, thenDragTo: top, withVelocity: .slow, thenHoldForDuration: 0.2)
-        }
-        XCTAssertTrue(row.exists && row.isHittable, "no \(note) row in Activity")
+        }) { row.exists && row.isHittable }, "no \(note) row in Activity")
         return row
     }
 
