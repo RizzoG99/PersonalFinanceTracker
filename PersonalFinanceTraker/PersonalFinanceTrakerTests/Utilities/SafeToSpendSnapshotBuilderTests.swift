@@ -53,6 +53,16 @@ struct SafeToSpendSnapshotBuilderTests {
         #expect(safe.income == 2_000)
     }
 
+    @Test func futureStartSalaryCountsOnceBeforeAndAfterItIsRecorded() {
+        // #472: saved on 7 Oct to start on the 11th, before the payday on the 27th.
+        let pending = RecurrenceRuleSnapshot.test(startDate: date(10, 11), amount: 1_500, category: "Salary")
+        #expect(compute(rules: [pending], buffer: 0).income == 1_500)
+
+        let recorded = RecurrenceRuleSnapshot.test(startDate: date(10, 11), lastMaterializedDate: date(10, 11), amount: 1_500, category: "Salary")
+        let row = TransactionSnapshot.test(timestamp: date(10, 11, 0), amount: 1_500, category: "Salary")
+        #expect(compute([row], rules: [recorded], buffer: 0, now: date(10, 11, 9)).income == 1_500)
+    }
+
     @Test func occurrenceOnOrAfterPaydayIsNotReserved() {
         let rule = RecurrenceRuleSnapshot.test(startDate: date(10, 27), amount: -400, category: "Rent")
 

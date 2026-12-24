@@ -8,6 +8,7 @@ number that shipped it.
 
 ## Unreleased
 
+- Recurring: a new recurring transaction can now start on a future date, up to a year ahead, like a salary due next week. Until that day it shows among upcoming payments and in Recurring and counts in Safe to Spend if it's due before payday; it is added to Activity when you open the app on or after its date. If you pick a future date without Repeat, the form now says why it can't be saved.
 - Goals: a recurring transfer that isn't recorded automatically now says so on the goal, and no longer counts toward the estimated month. You can switch it to automatic by editing it, and choose whether to record the past dates.
 - Recurring: editing "this and future" on a stopped recurring payment no longer deletes later entries; save errors are now shown.
 - Settings: VoiceOver now announces the name field as "Name", and its empty-field hint is the shorter "Your name", so it is no longer cut off at the largest text sizes.

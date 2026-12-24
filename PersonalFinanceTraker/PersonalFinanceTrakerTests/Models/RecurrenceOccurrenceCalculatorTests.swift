@@ -102,6 +102,19 @@ struct RecurrenceOccurrenceCalculatorTests {
         #expect(dates == [date(2026, 1, 1)])
     }
 
+    @Test func nextOccurrenceSkipsTodaysOnceItIsRecorded() {
+        // #472: a rule saved at 18:00 is recorded from midnight on its day.
+        let start = Calendar.current.date(from: DateComponents(year: 2026, month: 10, day: 11, hour: 18))!
+        let morning = Calendar.current.date(from: DateComponents(year: 2026, month: 10, day: 11, hour: 9))!
+        let nextMonth = Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 11, hour: 18))!
+
+        let pending = RecurrenceRuleSnapshot.test(startDate: start, amount: -10, category: "Rent")
+        #expect(pending.nextOccurrence(after: morning) == start)
+
+        let recorded = RecurrenceRuleSnapshot.test(startDate: start, lastMaterializedDate: start, amount: -10, category: "Rent")
+        #expect(recorded.nextOccurrence(after: morning) == nextMonth)
+    }
+
     @Test func noOccurrencesWhenThroughIsBeforeStartDate() {
         let dates = RecurrenceOccurrenceCalculator.occurrenceDates(
             frequency: .monthly,

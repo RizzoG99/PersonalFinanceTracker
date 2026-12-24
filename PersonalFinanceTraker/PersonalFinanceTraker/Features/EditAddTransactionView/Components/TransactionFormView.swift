@@ -280,10 +280,18 @@ struct TransactionFormView: View {
                             DatePicker(
                                 "Date",
                                 selection: $viewModel.date,
+                                in: ...viewModel.latestDate,
                                 displayedComponents: [.date]
                             )
                             .tint(.accentIndigo)
                             .accessibilityHint(viewModel.isDateFromScan ? String(localized: "Scanned — check before saving") : "")
+                        }
+                    } footer: {
+                        if let note = viewModel.dateNote {
+                            // Not the footer's own grey: it can be the only reason Save is off.
+                            Text(note)
+                                .foregroundStyle(.textMid)
+                                .accessibilityIdentifier("dateNote")
                         }
                     }
                     .appFormSectionBackground()
