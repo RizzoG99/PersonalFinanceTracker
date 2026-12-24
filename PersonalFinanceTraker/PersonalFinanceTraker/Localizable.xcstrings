@@ -5251,23 +5251,6 @@
         }
       }
     },
-    "Enter your name" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter your name"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inserisci il tuo nome"
-          }
-        }
-      }
-    },
     "Enter your PIN" : {
       "extractionState" : "manual",
       "localizations" : {

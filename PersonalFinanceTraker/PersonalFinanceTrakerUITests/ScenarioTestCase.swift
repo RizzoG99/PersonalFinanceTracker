@@ -154,8 +154,9 @@ class ScenarioTestCase: XCTestCase {
         // iPad near-limit budget bars: category name and "€spent / €budget" (#342's scenarios).
         ("Home", "Dynamic Type font sizes are partially unsupported", ["Clothing", "Streaming Services", "€* / €*"], 345),
 
-        // The name field: it has no label, and `-skipOnboarding` fills in "Alex".
-        ("Settings", "Text clipped", ["value=Alex"], 353),
+        // Settings' Form, from here to #412's: these follow the scroll position, not the row. A
+        // stock header or Label button put in the same place is reported too, and the rows are
+        // whole at the largest text size.
         ("Settings", "Dynamic Type font sizes are partially unsupported", ["DATA"], 354),
         ("Settings", "Dynamic Type font sizes are unsupported", ["DISCOVER"], 354),
         // The backup rows under "Back Up Now"; "?" are unlabeled elements beside them (iPhone).
