@@ -90,6 +90,19 @@ struct CategoryAutoMapperTests {
         #expect(match?.name == expected, "\(csvName) → \(match?.name ?? "__new__")")
     }
 
+    // Regression for #103: emoji-glued Italian names from a real export.
+    @Test("Auto-map covers the names reported in #103", arguments: [
+        ("💈Cura personale", "Personal Care", TransactionType.expense),
+        ("📚Formazione", "Education", TransactionType.expense),
+        ("🔁Rimborsi", "Refund", TransactionType.income),
+    ])
+    func mapsReportedNames(csvName: String, expected: String, type: TransactionType) {
+        let labels = type == .income ? TransactionCategory.incomeCategories : TransactionCategory.expenseCategories
+        let pool = labels.map { CategorySnapshot.test(name: $0.label, type: type) }
+        let match = CategoryAutoMapper.bestMatch(for: csvName, in: pool)
+        #expect(match?.name == expected, "\(csvName) → \(match?.name ?? "__new__")")
+    }
+
     /// A category the app has no answer for must stay unmatched. Guessing here is worse than
     /// prompting: the user gets a wrong mapping that looks exactly as settled as a right one.
     @Test("Unknown categories stay unmatched", arguments: ["Insurance", "Taxes", "Netflix"])
