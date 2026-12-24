@@ -51,7 +51,8 @@ enum ReceiptCategoryConcept: String, CaseIterable, Identifiable, Sendable {
         case .beauty: "Beauty & wellbeing"
         case .entertain: "Entertainment"
         case .edu: "Education"
-        case .house: "Home"
+        // Not "Home": that key is the Home tab, so Italian showed "Home" instead of "Casa".
+        case .house: "Housing"
         case .util: "Bills"
         case .pet: "Pets"
         case .gift: "Gifts"
