@@ -44,9 +44,12 @@ struct PINSetupViewModelRestoreTests {
     /// Drives digit entry through to `.nameEntry`, matching `PINSetupViewModelTests`' helper.
     private func advanceToNameEntry(on viewModel: PINSetupViewModel) async throws {
         for digit in "1234" { viewModel.appendDigit(String(digit)) }
-        #expect(await waitUntil { viewModel.currentStep == .confirmPin })
+        await viewModel.pendingStep?.value
+        #expect(viewModel.currentStep == .confirmPin)
         for digit in "1234" { viewModel.appendDigit(String(digit)) }
-        #expect(await waitUntil { viewModel.currentStep == .nameEntry })
+        await viewModel.pendingStep?.value  // validate and save
+        await viewModel.pendingStep?.value  // success animation
+        #expect(viewModel.currentStep == .nameEntry)
     }
 
     @Test("finishNameEntry moves to restorePrompt when a backup exists")

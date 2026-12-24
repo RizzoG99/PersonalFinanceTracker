@@ -37,21 +37,37 @@ final class CategoryChipAccessibilityScenarioTests: ScenarioTestCase {
         let inline = Set(strip(app).buttons.allElementsBoundByIndex.map(\.label))
 
         let more = moreChip(app)
-        for _ in 0..<4 where !more.isHittable {
-            strip(app).swipeLeft()
-        }
+        scrollToMoreChip(app, more)
         more.tap()
         XCTAssertTrue(app.navigationBars["Category"].waitForExistence(timeout: 5), "category sheet did not open")
 
         let grid = app.scrollViews["categoryPickerGrid"]
+        XCTAssertTrue(grid.waitForExistence(timeout: 5), "the sheet's category grid never appeared")
+        XCTAssertTrue(grid.buttons[selectedName].waitForExistence(timeout: 5), "'\(selectedName)' missing from the sheet")
         assertSelected(grid.buttons[selectedName], true, "current category not selected in the sheet")
+        expandCategorySheet(app)
         shoot(app, "S2")
         try auditAccessibility(app, "S2", screens: "CategoryPicker", "AddTransaction", "Home")
 
-        let picked = try XCTUnwrap(
-            grid.buttons.allElementsBoundByIndex.first { !inline.contains($0.label) && $0.isHittable },
-            "no category outside the inline strip is visible in the sheet"
-        )
+        // The audit closes the sheet (seen on every pass): open it again for the pick below.
+        let sheetBar = app.navigationBars["Category"]
+        _ = sheetBar.waitForNonExistence(timeout: 3)
+        // The first tap after the audit is sometimes lost, as on the keyboard bar: retry.
+        for _ in 0..<3 where !sheetBar.exists {
+            scrollToMoreChip(app, more)
+            more.tap()
+            _ = sheetBar.waitForExistence(timeout: 3)
+        }
+        XCTAssertTrue(sheetBar.exists, "the category sheet did not reopen after the audit")
+        XCTAssertTrue(grid.waitForExistence(timeout: 5), "the sheet's grid never came back")
+        XCTAssertTrue(grid.buttons.firstMatch.waitForExistence(timeout: 10), "the sheet's grid has no categories")
+        // At accessibility sizes the sheet is one column of rows: scroll it to reach the others.
+        func outsideStrip() -> XCUIElement? {
+            guard grid.exists else { return nil }
+            return grid.buttons.allElementsBoundByIndex.first { !inline.contains($0.label) && $0.isHittable }
+        }
+        scrollUntil(atMost: 10, drag: { grid.swipeUp() }) { outsideStrip() != nil }
+        let picked = try XCTUnwrap(outsideStrip(), "no category outside the inline strip is visible in the sheet")
         let pickedName = picked.label
         picked.tap()
         XCTAssertTrue(app.navigationBars["Category"].waitForNonExistence(timeout: 5), "sheet did not close")
@@ -61,6 +77,7 @@ final class CategoryChipAccessibilityScenarioTests: ScenarioTestCase {
 
     @MainActor
     func testS3_bulkPickerChipsApplyCategory() throws {
+        try skipInDark()
         let app = launchApp()
         let onActivity = openCategoryPickerFromActivity(app)
 
@@ -82,15 +99,17 @@ final class CategoryChipAccessibilityScenarioTests: ScenarioTestCase {
 
     @MainActor
     func testS4_swipingStripSelectsNothing() throws {
+        try skipInDark()
         let app = launchApp()
         openAdd(app)
 
-        // At least one swipe, even where More already fits on screen.
+        // At least one swipe, even where More already fits on screen (a strip, not the column of
+        // rows shown at accessibility sizes).
         let more = moreChip(app)
-        strip(app).swipeLeft()
-        for _ in 0..<3 where !more.isHittable {
+        if strip(app).elementType == .scrollView {
             strip(app).swipeLeft()
         }
+        scrollToMoreChip(app, more)
         XCTAssertTrue(more.isHittable, "strip did not scroll to More")
         let selected = strip(app).buttons.matching(NSPredicate(format: "selected == true"))
         XCTAssertEqual(selected.count, 0, "swiping the strip selected a chip")
@@ -111,11 +130,10 @@ final class CategoryChipAccessibilityScenarioTests: ScenarioTestCase {
         // The form is the only collection view holding a text field (iPad's sidebar and
         // dashboard have none).
         let form = app.collectionViews.containing(.textField, identifier: nil).firstMatch
-        for _ in 0..<6 where !categories.isHittable {
+        XCTAssertTrue(scrollUntil(atMost: 6, drag: {
             form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
                 .press(forDuration: 0.05, thenDragTo: form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)))
-        }
-        XCTAssertTrue(categories.isHittable, "category strip never scrolled into view")
+        }) { categories.exists && categories.isHittable }, "category strip never scrolled into view")
     }
 
     /// The strip's first two buttons: More comes last, after every category chip.
@@ -150,10 +168,8 @@ final class CategoryChipAccessibilityScenarioTests: ScenarioTestCase {
         // the list is lazy: the row exists only once it is scrolled to. The first wait keeps a
         // slow launch from being taken for a row below the fold.
         _ = row.waitForExistence(timeout: 10)
-        for _ in 0..<6 where !(row.exists && row.isHittable) {
-            app.swipeUp()
-        }
-        XCTAssertTrue(row.waitForExistence(timeout: 10) && row.isHittable, "no transaction row in Activity")
+        XCTAssertTrue(scrollUntil(atMost: 6, drag: { app.swipeUp() }) { row.exists && row.isHittable },
+                      "no transaction row in Activity")
         let onActivity = app.debugDescription
         row.press(forDuration: 1)
         // iPhone: enabled, because Activity's Category filter has the same name and stays
@@ -168,7 +184,7 @@ final class CategoryChipAccessibilityScenarioTests: ScenarioTestCase {
     }
 
     private func strip(_ app: XCUIApplication) -> XCUIElement {
-        app.scrollViews["categoryStrip"]
+        categoryStrip(app)
     }
 
     private func moreChip(_ app: XCUIApplication) -> XCUIElement {

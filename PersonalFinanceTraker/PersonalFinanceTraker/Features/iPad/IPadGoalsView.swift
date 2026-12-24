@@ -20,6 +20,7 @@ struct IPadGoalsView: View {
                 showingAddGoal: $viewModel.showingAddGoal,
                 transferTotal: viewModel.transferTotal(for:),
                 projection: viewModel.projection(for:),
+                hasPlannedOnlyTransfer: viewModel.hasPlannedOnlyTransfer(for:),
                 onSelectGoal: { viewModel.selectedGoal = $0 },
                 onDeleteGoal: viewModel.deleteGoal
             )

@@ -10,12 +10,15 @@ struct DailyLoggingHabitCard: View {
     let checkInStatus: DailyCheckInStatus
     let templates: [QuickTransactionTemplate]
     let showsReminderPrompt: Bool
+    let showsPermissionBanner: Bool
     let onAdd: () -> Void
     let onRepeat: (QuickTransactionTemplate) -> Void
     let onCompleteNoSpend: () -> Void
     let onUndoNoSpend: () -> Void
     let onSetReminder: () -> Void
     let onDismissReminder: () -> Void
+    let onOpenSettings: () -> Void
+    let onDismissPermissionBanner: () -> Void
 
     var body: some View {
         GlassCard(borderRadius: 18) {
@@ -35,7 +38,12 @@ struct DailyLoggingHabitCard: View {
                         onCompleteNoSpend: onCompleteNoSpend
                     )
                 }
-                if showsReminderPrompt {
+                if showsPermissionBanner {
+                    DailyLoggingPermissionBanner(
+                        onOpenSettings: onOpenSettings,
+                        onDismiss: onDismissPermissionBanner
+                    )
+                } else if showsReminderPrompt {
                     DailyLoggingReminderPrompt(
                         onSetReminder: onSetReminder,
                         onDismissReminder: onDismissReminder
@@ -301,6 +309,36 @@ private struct DailyLoggingReminderPrompt: View {
             .buttonStyle(.plain)
             // 44 × 44 tap target in a 28 × 28 layout slot, so the row keeps its height.
             .padding(-8)
+        }
+        .padding(.top, 2)
+    }
+}
+
+/// The reminder is on but iOS Settings blocks notifications (#494).
+private struct DailyLoggingPermissionBanner: View {
+    let onOpenSettings: () -> Void
+    let onDismiss: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Notifications are off in iOS Settings, so your daily reminder can't reach you.", systemImage: "bell.slash")
+                .font(.subheadline)
+                .foregroundStyle(.textMid)
+            HStack(spacing: 8) {
+                Button("Open Settings", action: onOpenSettings)
+                    .secondaryButtonStyle()
+                    .controlSize(.small)
+                Spacer(minLength: 8)
+                Button(action: onDismiss) {
+                    Label("Dismiss notifications banner", systemImage: "xmark")
+                        .labelStyle(.iconOnly)
+                        .frame(width: 44, height: 44)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                // Same 44 × 44 target in a smaller layout slot as the reminder prompt's dismiss.
+                .padding(-8)
+            }
         }
         .padding(.top, 2)
     }

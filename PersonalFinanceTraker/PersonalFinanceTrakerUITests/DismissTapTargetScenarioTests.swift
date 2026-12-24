@@ -26,6 +26,7 @@ final class DismissTapTargetScenarioTests: ScenarioTestCase {
 
     @MainActor
     func testS2_tapBesideTheGlyphDismissesTheCallout() throws {
+        try skipInDark()
         let app = launchOnHome()
         let dismiss = reveal(app, app.buttons["Dismiss"])
         tapBesideGlyph(dismiss)
@@ -36,6 +37,7 @@ final class DismissTapTargetScenarioTests: ScenarioTestCase {
 
     @MainActor
     func testS3_tapOnTheMessageKeepsTheCallout() throws {
+        try skipInDark()
         let app = launchOnHome()
         let dismiss = reveal(app, app.buttons["Dismiss"])
         let message = app.descendants(matching: .any)
@@ -63,6 +65,7 @@ final class DismissTapTargetScenarioTests: ScenarioTestCase {
     /// A regression guard, not the red test: the old button took this tap too. S4 is the red one.
     @MainActor
     func testS5_tapBesideTheGlyphDismissesTheReminderPrompt() throws {
+        try skipInDark()
         let app = launchOnHome()
         let dismiss = reveal(app, app.buttons["Dismiss reminder prompt"])
         tapBesideGlyph(dismiss)
@@ -76,6 +79,7 @@ final class DismissTapTargetScenarioTests: ScenarioTestCase {
     /// prompt for good. Set asks for notification permission, once per install.
     @MainActor
     func testS6_tapOnSetsEdgeLeavesThePrompt() throws {
+        try skipInDark()
         let app = launchOnHome()
         let dismiss = reveal(app, app.buttons["Dismiss reminder prompt"])
         let set = app.buttons["Set"]
@@ -118,12 +122,10 @@ final class DismissTapTargetScenarioTests: ScenarioTestCase {
         let home = app.scrollViews["homeDashboard"]
         let bottomLimit = UIDevice.current.userInterfaceIdiom == .pad ? CGFloat.infinity : app.tabBars.firstMatch.frame.minY
         func isReady() -> Bool {
-            element.waitForExistence(timeout: 2) && element.isHittable && element.frame.midY + besideTheGlyph.dy + 4 < bottomLimit
+            element.exists && element.isHittable && element.frame.midY + besideTheGlyph.dy + 4 < bottomLimit
         }
-        for _ in 0..<16 where !isReady() {
-            scrollUp(home)
-        }
-        XCTAssertTrue(isReady(), "\(element) never came clear of the tab bar")
+        _ = element.waitForExistence(timeout: 2)
+        XCTAssertTrue(scrollUntil(atMost: 16, drag: { scrollUp(home) }, isReady), "\(element) never came clear of the tab bar")
         waitForStableFrame(element)
         return element
     }

@@ -22,6 +22,8 @@ struct TravelsView: View {
     }
 
     var mode: Mode = .browse
+    /// For the edit form the trip detail presents.
+    let materializationService: RecurrenceMaterializationService
     /// Handed up to Activity, which owns the presentation the Add form comes from.
     /// Browse mode only — there is no "add expense" from inside a move.
     var onAddExpense: (UUID) -> Void = { _ in }
@@ -31,10 +33,12 @@ struct TravelsView: View {
     /// `.task`/`.onAppear` could fill it in, and changing the detent set afterwards does
     /// not re-resolve the height already committed to.
     init(
+        materializationService: RecurrenceMaterializationService,
         mode: Mode = .browse,
         selectionHasTravel: Bool = false,
         onAddExpense: @escaping (UUID) -> Void = { _ in }
     ) {
+        self.materializationService = materializationService
         self.mode = mode
         self.onAddExpense = onAddExpense
         // initialValue, not `=`: later re-evaluations must not reset it. `bulkSetTravel`
@@ -128,6 +132,7 @@ struct TravelsView: View {
                             TravelRowView(travel: summary)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityIdentifier("travelRow")
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                         // Same constraint as Activity: presentation modifiers on a
@@ -212,11 +217,11 @@ struct TravelsView: View {
             TravelDetailSheet(
                 travel: summary,
                 members: viewModel.members(of: summary),
+                materializationService: materializationService,
                 onAddExpense: {
                     pendingAddExpenseTravelId = summary.id
                     selectedTravel = nil
                 },
-                onSelect: { _ in selectedTravel = nil },
                 onRemoveMember: { viewModel.removeFromTravel($0) },
                 onRename: { name, symbolName in
                     viewModel.renameTravel(id: summary.id, name: name, symbolName: symbolName)

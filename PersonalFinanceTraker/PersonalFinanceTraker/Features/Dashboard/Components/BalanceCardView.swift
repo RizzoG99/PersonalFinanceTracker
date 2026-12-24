@@ -13,8 +13,9 @@ struct BalanceCardView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// "What if I spend €X today?" (#213) — a simulation only, nothing is recorded.
     @State private var whatIfText = ""
-    @FocusState private var whatIfFocus: WhatIfField?
-    private enum WhatIfField { case amount }
+    /// Owned by the screen, which puts the keyboard buttons on its scroll view (#468).
+    var whatIfFocus: FocusState<WhatIfField?>.Binding
+    enum WhatIfField { case amount }
 
     var body: some View {
         GlassCard {
@@ -155,7 +156,7 @@ struct BalanceCardView: View {
             VStack(alignment: .leading, spacing: 8) {
                 TextField("Amount", text: $whatIfText, prompt: Text(verbatim: "€0"))
                     .keyboardType(.decimalPad)
-                    .focused($whatIfFocus, equals: .amount)
+                    .focused(whatIfFocus, equals: .amount)
                     .padding(10)
                     .background(.formRow, in: .rect(cornerRadius: 10))
                     .accessibilityLabel("Amount to spend today")
@@ -168,6 +169,7 @@ struct BalanceCardView: View {
                 // being typed, not a form to submit.
                 if let spend = AmountParser.parse(whatIfText, requirePositive: true) {
                     outcome(safe.amount - spend, of: safe, font: .title2.bold())
+                        .accessibilityIdentifier("whatIfResult")
                 }
             }
             .padding(.top, 8)
@@ -177,7 +179,6 @@ struct BalanceCardView: View {
                 .foregroundStyle(.textMid)
         }
         .tint(.textMid)
-        .keyboardFieldNavigation($whatIfFocus, order: [.amount], hideFocusButtons: true)
     }
 
     /// Label and amount side by side; stacked at accessibility sizes so long Italian labels fit.
@@ -221,7 +222,11 @@ private extension SafeToSpendSnapshot.Standing {
     let repo = TransactionActor.make(container)
     let dashVM = DashboardViewModel(repo: repo)
     dashVM.load()
-    return BalanceCardView()
+    struct Host: View {
+        @FocusState private var focus: BalanceCardView.WhatIfField?
+        var body: some View { BalanceCardView(whatIfFocus: $focus) }
+    }
+    return Host()
         .padding(16)
         .environment(dashVM)
         .environment(AppSettings())

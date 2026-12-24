@@ -20,6 +20,7 @@ final class IPadLaunchWidthScenarioTests: ScenarioTestCase {
 
     @MainActor
     func testS1_secondLaunchFillsTheWindow() throws {
+        try skipInDark()
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad only: iPhone has no split view")
         let app = XCUIApplication()
         app.launchArguments = Self.launchArguments(hideTips: true)
@@ -35,6 +36,7 @@ final class IPadLaunchWidthScenarioTests: ScenarioTestCase {
 
     @MainActor
     func testS2_closingTheSidebarKeepsHomeFullWidth() throws {
+        try skipInDark()
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad only: iPhone has no split view")
         let app = launchApp()
         XCTAssertTrue(app.scrollViews["homeDashboard"].waitForExistence(timeout: 30), "Home never appeared")

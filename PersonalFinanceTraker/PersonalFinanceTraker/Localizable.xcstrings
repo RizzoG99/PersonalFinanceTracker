@@ -65,6 +65,346 @@
         }
       }
     },
+    "A quick check-in takes 30 seconds." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A quick check-in takes 30 seconds."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un controllo veloce richiede 30 secondi."
+          }
+        }
+      }
+    },
+    "Add transaction on %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add transaction on %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi una transazione il %@"
+          }
+        }
+      }
+    },
+    "After dinner" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After dinner"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dopo cena"
+          }
+        }
+      }
+    },
+    "After work" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After work"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dopo il lavoro"
+          }
+        }
+      }
+    },
+    "Catch up" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catch up"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recupera"
+          }
+        }
+      }
+    },
+    "Custom time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom time"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orario personalizzato"
+          }
+        }
+      }
+    },
+    "Days without a check-in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Days without a check-in"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giorni senza check-in"
+          }
+        }
+      }
+    },
+    "Dismiss notifications banner" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dismiss notifications banner"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiudi il banner delle notifiche"
+          }
+        }
+      }
+    },
+    "In the morning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the morning"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al mattino"
+          }
+        }
+      }
+    },
+    "Log today's spending or mark it as a no-spend day. No pressure." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log today's spending or mark it as a no-spend day. No pressure."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registra le spese di oggi o segna un giorno senza spese. Nessuna fretta."
+          }
+        }
+      }
+    },
+    "No spending" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No spending"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna spesa"
+          }
+        }
+      }
+    },
+    "No spending on %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No spending on %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna spesa il %@"
+          }
+        }
+      }
+    },
+    "Not Now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Now"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non ora"
+          }
+        }
+      }
+    },
+    "Notifications are off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications are off"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifiche disattivate"
+          }
+        }
+      }
+    },
+    "Notifications are off in iOS Settings, so your daily reminder can't reach you." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications are off in iOS Settings, so your daily reminder can't reach you."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le notifiche sono disattivate nelle Impostazioni di iOS, quindi il promemoria giornaliero non può raggiungerti."
+          }
+        }
+      }
+    },
+    "Off in iOS Settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off in iOS Settings"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattivate nelle Impostazioni di iOS"
+          }
+        }
+      }
+    },
+    "Open Settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Impostazioni"
+          }
+        }
+      }
+    },
+    "Turn them on in iOS Settings to get your daily reminder." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn them on in iOS Settings to get your daily reminder."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attivale nelle Impostazioni di iOS per ricevere il promemoria giornaliero."
+          }
+        }
+      }
+    },
+    "When" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando"
+          }
+        }
+      }
+    },
+    "Whenever you're ready" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whenever you're ready"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando vuoi"
+          }
+        }
+      }
+    },
     "… +%lld more" : {
       "comment" : "A label that shows the number of additional columns that are not shown in the preview table.",
       "isCommentAutoGenerated" : true,
@@ -710,6 +1050,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld di %lld categorie con budget sono entro il limite questo mese."
+          }
+        }
+      }
+    },
+    "%lld past dates are not recorded. The first ones:\n%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld past dates are not recorded. The first ones:\n%@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld scadenze passate non sono registrate. Le prime:\n%@"
+          }
+        }
+      }
+    },
+    "%lld past dates are not recorded:\n%@" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld past date is not recorded:\n%@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld past dates are not recorded:\n%@"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld scadenza passata non è registrata:\n%@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld scadenze passate non sono registrate:\n%@"
+                }
+              }
+            }
           }
         }
       }
@@ -1572,7 +1968,14 @@
       }
     },
     "Add ${type} of ${amount} in ${category}" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi ${type} di ${amount} in ${category}"
+          }
+        }
+      }
     },
     "Add a contribution" : {
       "localizations" : {
@@ -1595,7 +1998,14 @@
       }
     },
     "Add a few weeks of transactions to unlock your score." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi qualche settimana di transazioni per sbloccare il punteggio."
+          }
+        }
+      }
     },
     "Add another" : {
       "extractionState" : "stale",
@@ -1769,7 +2179,15 @@
     },
     "Add Recurring Transaction" : {
       "comment" : "A button that opens a sheet for creating a new recurring transaction.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi transazione ricorrente"
+          }
+        }
+      }
     },
     "Add rent, subscriptions or bills to see them coming." : {
       "localizations" : {
@@ -1952,24 +2370,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aggiungi le tue entrate per vedere quanto puoi spendere fino al prossimo stipendio."
-          }
-        }
-      }
-    },
-    "Added %@ to %@." : {
-      "comment" : "Confirmation dialog text when a transaction is added. The first argument is the formatted amount of the transaction. The second argument is the name of the category.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Added %1$@ to %2$@."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aggiunto %@ a %@."
           }
         }
       }
@@ -2311,10 +2711,24 @@
       }
     },
     "Appearance" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aspetto"
+          }
+        }
+      }
     },
     "APPEARANCE" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ASPETTO"
+          }
+        }
+      }
     },
     "Applies to %lld transactions" : {
       "localizations" : {
@@ -2441,7 +2855,14 @@
       }
     },
     "Auto" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatico"
+          }
+        }
+      }
     },
     "Auto-Map All" : {
       "extractionState" : "manual",
@@ -2530,7 +2951,15 @@
     },
     "Backed up to iCloud" : {
       "comment" : "A label that indicates that the user's data is backed up to iCloud.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backup su iCloud eseguito"
+          }
+        }
+      }
     },
     "Backup Failed" : {
       "localizations" : {
@@ -2601,7 +3030,15 @@
     },
     "Bank fees" : {
       "comment" : "The name of the category for bank fees.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commissioni bancarie"
+          }
+        }
+      }
     },
     "Banking Fees" : {
       "extractionState" : "manual",
@@ -3411,7 +3848,15 @@
     },
     "Coffee & drinks" : {
       "comment" : "Category for coffee and drinks.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caffè e bevande"
+          }
+        }
+      }
     },
     "Coffee & Drinks" : {
       "extractionState" : "manual",
@@ -3588,6 +4033,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conferma il tuo PIN"
+          }
+        }
+      }
+    },
+    "Confirming won't add money to the goal: you record each transfer yourself." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirming won't add money to the goal: you record each transfer yourself."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confermando non aggiungi soldi all'obiettivo: registri tu ogni trasferimento."
           }
         }
       }
@@ -4044,7 +4505,14 @@
       }
     },
     "Dark" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scuro"
+          }
+        }
+      }
     },
     "DATA" : {
       "extractionState" : "manual",
@@ -4064,7 +4532,14 @@
       }
     },
     "Data Access Error" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Errore di accesso ai dati"
+          }
+        }
+      }
     },
     "date" : {
       "comment" : "Name of the field that the user scanned.",
@@ -4436,7 +4911,14 @@
       }
     },
     "Divide" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dividi"
+          }
+        }
+      }
     },
     "Do the math" : {
       "extractionState" : "manual",
@@ -4500,6 +4982,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "in calo del %lld%% rispetto al periodo precedente"
+          }
+        }
+      }
+    },
+    "Due %@, not recorded yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Due %@, not recorded yet"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scadenza del %@ non ancora registrata"
           }
         }
       }
@@ -4673,6 +5171,22 @@
         }
       }
     },
+    "Edit recurring transfer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit recurring transfer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifica trasferimento ricorrente"
+          }
+        }
+      }
+    },
     "Edit Transaction" : {
       "localizations" : {
         "en" : {
@@ -4837,23 +5351,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inserisci nuovo PIN"
-          }
-        }
-      }
-    },
-    "Enter your name" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter your name"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inserisci il tuo nome"
           }
         }
       }
@@ -5589,7 +6086,15 @@
     },
     "Fuel" : {
       "comment" : "Display name for the \"fuel\" category.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carburante"
+          }
+        }
+      }
     },
     "Full Name" : {
       "extractionState" : "manual",
@@ -6015,6 +6520,17 @@
         }
       }
     },
+    "Housing" : {
+      "comment" : "Receipt concept for rent and home expenses. Not the Home tab.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Casa"
+          }
+        }
+      }
+    },
     "Home" : {
       "comment" : "A tab for the user's main dashboard.",
       "isCommentAutoGenerated" : true,
@@ -6334,7 +6850,15 @@
     },
     "In a travel" : {
       "comment" : "A label that appears next to a travel-related badge.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In un viaggio"
+          }
+        }
+      }
     },
     "in line with usual" : {
       "localizations" : {
@@ -6348,7 +6872,15 @@
     },
     "In travel %@" : {
       "comment" : "A label that describes the travel a",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nel viaggio %@"
+          }
+        }
+      }
     },
     "Income" : {
       "extractionState" : "manual",
@@ -6519,7 +7051,14 @@
       }
     },
     "Keep subscriptions under 15% of expenses to earn full points." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tieni gli abbonamenti sotto il 15% delle uscite per il punteggio pieno."
+          }
+        }
+      }
     },
     "Keep subscriptions under 15%% of expenses to earn full points." : {
       "extractionState" : "stale",
@@ -6606,7 +7145,14 @@
       }
     },
     "Light" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiaro"
+          }
+        }
+      }
     },
     "Limit" : {
       "extractionState" : "manual",
@@ -6684,7 +7230,14 @@
       }
     },
     "Log" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registra"
+          }
+        }
+      }
     },
     "Log %@" : {
       "extractionState" : "manual",
@@ -7325,8 +7878,32 @@
         }
       }
     },
+    "Move to Travel…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move to Travel…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta nel viaggio…"
+          }
+        }
+      }
+    },
     "Multiply" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moltiplica"
+          }
+        }
+      }
     },
     "Music" : {
       "extractionState" : "manual",
@@ -7567,7 +8144,15 @@
     },
     "next %@" : {
       "comment" : "A subheading that shows the cadence of a recurring rule, including the next date it will occur.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "prossima: %@"
+          }
+        }
+      }
     },
     "Next %@" : {
       "localizations" : {
@@ -7838,7 +8423,14 @@
       }
     },
     "No Health Score Yet" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun punteggio per ora"
+          }
+        }
+      }
     },
     "No income in %@" : {
       "localizations" : {
@@ -8222,6 +8814,22 @@
         }
       }
     },
+    "No, skip them" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No, skip them"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No, saltale"
+          }
+        }
+      }
+    },
     "None" : {
       "localizations" : {
         "en" : {
@@ -8284,6 +8892,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non è fissa"
+          }
+        }
+      }
+    },
+    "Not recorded automatically" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not recorded automatically"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non registrato in automatico"
           }
         }
       }
@@ -8387,7 +9011,14 @@
       }
     },
     "Nothing Selected" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna selezione"
+          }
+        }
+      }
     },
     "Nothing to add today" : {
       "extractionState" : "manual",
@@ -8918,7 +9549,15 @@
     },
     "Phone" : {
       "comment" : "Display name for the \"phone\" category.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefono"
+          }
+        }
+      }
     },
     "Phone Bill" : {
       "extractionState" : "manual",
@@ -9302,6 +9941,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Registrala in automatico ogni volta"
+          }
+        }
+      }
+    },
+    "Record past dates too?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record past dates too?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registrare anche le scadenze passate?"
           }
         }
       }
@@ -9736,7 +10391,15 @@
     },
     "Restore Complete" : {
       "comment" : "A title for an alert that indicates a successful restore.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristino completato"
+          }
+        }
+      }
     },
     "Restore Failed" : {
       "localizations" : {
@@ -9771,15 +10434,38 @@
       }
     },
     "Restore from Backup?" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristinare dal backup?"
+          }
+        }
+      }
     },
     "Restore your data?" : {
       "comment" : "Text displayed in a button that restores user data.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristinare i tuoi dati?"
+          }
+        }
+      }
     },
     "Restoring…" : {
       "comment" : "A label displayed while the user is restoring a backup.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristino in corso…"
+          }
+        }
+      }
     },
     "Review %lld more" : {
       "localizations" : {
@@ -11417,7 +12103,14 @@
       }
     },
     "Subtract" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sottrai"
+          }
+        }
+      }
     },
     "Suggested repeat" : {
       "extractionState" : "manual",
@@ -11449,23 +12142,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Riepilogo"
-          }
-        }
-      }
-    },
-    "Take 30 seconds to keep your streak." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Take 30 seconds to keep your streak."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ti bastano 30 secondi per mantenere la serie."
           }
         }
       }
@@ -11605,6 +12281,22 @@
         }
       }
     },
+    "The recurring transfer of %@ isn't recorded automatically. This goal grows only when you record it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The recurring transfer of %@ isn't recorded automatically. This goal grows only when you record it."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il trasferimento ricorrente di %@ non è registrato in automatico. L'obiettivo cresce solo quando lo registri."
+          }
+        }
+      }
+    },
     "The CSV transaction type determines this category's type." : {
       "localizations" : {
         "en" : {
@@ -11668,7 +12360,14 @@
       }
     },
     "This and future" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa e le successive"
+          }
+        }
+      }
     },
     "This can't be undone." : {
       "extractionState" : "manual",
@@ -11714,7 +12413,14 @@
       }
     },
     "This is part of a recurring series" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fa parte di una serie ricorrente"
+          }
+        }
+      }
     },
     "This month" : {
       "extractionState" : "manual",
@@ -11784,7 +12490,14 @@
       }
     },
     "This transaction" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa transazione"
+          }
+        }
+      }
     },
     "This will permanently erase every transaction, category, credit card, and goal. This cannot be undone." : {
       "extractionState" : "manual",
@@ -12145,7 +12858,15 @@
     },
     "Transport" : {
       "comment" : "Displayed in Settings: \"Transport\"",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trasporti"
+          }
+        }
+      }
     },
     "Transport & fuel" : {
       "comment" : "Title of a receipt category concept.",
@@ -12407,7 +13128,14 @@
       }
     },
     "Unlock your phone to add a transaction." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sblocca il telefono per aggiungere una transazione."
+          }
+        }
+      }
     },
     "Unnamed category" : {
       "extractionState" : "manual",
@@ -12606,7 +13334,15 @@
     },
     "Usual" : {
       "comment" : "Label for the line representing the user's usual spending pace.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abituale"
+          }
+        }
+      }
     },
     "usual total" : {
       "localizations" : {
@@ -12690,11 +13426,26 @@
       }
     },
     "Warning: %@" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attenzione: %@"
+          }
+        }
+      }
     },
     "We found a backup in iCloud. Restore it to bring back your transactions and categories on this device." : {
       "comment" : "A message that appears when a user has a backup in iCloud and is prompted to restore it.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbiamo trovato un backup in iCloud. Ripristinalo per riavere transazioni e categorie su questo dispositivo."
+          }
+        }
+      }
     },
     "week" : {
       "extractionState" : "manual",
@@ -13052,6 +13803,22 @@
         }
       }
     },
+    "Yes, record them" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yes, record them"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sì, registrale"
+          }
+        }
+      }
+    },
     "Yesterday" : {
       "localizations" : {
         "en" : {
@@ -13097,6 +13864,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hai risparmiato il %lld%% del reddito negli ultimi 6 mesi."
+          }
+        }
+      }
+    },
+    "You log this one" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You log this one"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da registrare tu"
           }
         }
       }
@@ -13190,7 +13973,15 @@
     },
     "Your data has been restored from the last backup." : {
       "comment" : "A message displayed when a user restores their data from a backup.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi dati sono stati ripristinati dall'ultimo backup."
+          }
+        }
+      }
     },
     "Your financial data is protected." : {
       "extractionState" : "manual",

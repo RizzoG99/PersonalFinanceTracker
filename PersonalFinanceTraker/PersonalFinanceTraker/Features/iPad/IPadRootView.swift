@@ -30,6 +30,11 @@ struct IPadRootView: View {
     /// opens already filled in.
     @State private var pendingReceiptScan: ReceiptScan?
     @State private var pendingTravelId: UUID?
+    /// The catch-up card's "Add" (#494): a form dated to the missed day, in the inspector.
+    @State private var pendingDraft: TransactionDraft?
+    /// A trip's "Add expense", until the Travels sheet has gone.
+    @State private var requestedTravelId: UUID?
+    @State private var addFormID = UUID()
     @State private var showingScanDialog = false
     @State private var showingTravelsView = false
     @State private var showingSiriWidgetsGuide = false
@@ -58,8 +63,8 @@ struct IPadRootView: View {
         }
         .sheet(isPresented: $showingTravelsView, onDismiss: openPendingTravelExpense) {
             NavigationStack {
-                TravelsView { travelId in
-                    pendingTravelId = travelId
+                TravelsView(materializationService: models.materializationService) { travelId in
+                    requestedTravelId = travelId
                     showingTravelsView = false
                 }
             }
@@ -95,6 +100,15 @@ struct IPadRootView: View {
             if other { models.dashboard.showingCycleForecast = false }
         }
         .onChange(of: section) { _, _ in models.dashboard.showingCycleForecast = false }
+        .onChange(of: models.dashboard.requestedAddDate) { _, day in
+            guard let day else { return }
+            models.dashboard.requestedAddDate = nil
+            pendingDraft = CatchUpService.draft(for: day)
+            pendingReceiptScan = nil
+            pendingTravelId = nil
+            addFormID = UUID()
+            showingAddItemView = true
+        }
         .onChange(of: models.dataChanged.revision) { _, _ in
             PerformanceAuditRecorder.event("Shell.refreshFanOut", metadata: "shell=iPad revision=\(models.dataChanged.revision)")
             models.dashboard.reload()
@@ -144,6 +158,15 @@ struct IPadRootView: View {
                 PerformanceAuditRecorder.end(measurement)
             }
         }
+        // #488: a payment is due from the start of its day, so the new day's rules are recorded
+        // when the app is left open across midnight, not only on the next launch or foreground.
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+            Task {
+                if (try? await models.materializationService.materialize(using: models.repo)) == true {
+                    models.dataChanged.bump()
+                }
+            }
+        }
         .onChange(of: featureDiscovery.pendingDestination) { _, destination in
             if destination != nil { consumeFeatureDiscoveryDestination() }
         }
@@ -176,8 +199,14 @@ struct IPadRootView: View {
         )
     }
 
+    /// Each "Add expense" is used once and gets its own form, also over one already open:
+    /// the old form would keep its draft and drop the trip (#478).
     private func openPendingTravelExpense() {
-        guard pendingTravelId != nil else { return }
+        guard let travelId = requestedTravelId else { return }
+        requestedTravelId = nil
+        pendingTravelId = travelId
+        pendingReceiptScan = nil
+        addFormID = UUID()
         showingAddItemView = true
     }
 
@@ -291,7 +320,11 @@ struct IPadRootView: View {
             case .home:
                 IPadDashboardGrid(showingAddItemView: $showingAddItemView) { section = .recurring }
             case .activity:
-                IPadLedgerTable(showingAddItemView: $showingAddItemView)
+                IPadLedgerTable(
+                    materializationService: models.materializationService,
+                    showingAddItemView: $showingAddItemView,
+                    showingTravelsView: $showingTravelsView
+                )
             case .goals:
                 IPadGoalsView(viewModel: models.compass)
             case .recurring:
@@ -328,8 +361,10 @@ struct IPadRootView: View {
                 models: models,
                 showingAddItemView: $showingAddItemView,
                 pendingReceiptScan: pendingReceiptScan,
-                pendingTravelId: pendingTravelId
+                pendingTravelId: pendingTravelId,
+                pendingDraft: pendingDraft
             )
+                .id(addFormID)
                 .inspectorColumnWidth(min: 320, ideal: 400, max: 560)
         }
     }
@@ -354,6 +389,7 @@ struct IPadRootView: View {
                 showingAddItemView = false
                 pendingReceiptScan = nil
                 pendingTravelId = nil
+                pendingDraft = nil
                 models.transactions.transactionToEdit = nil
                 models.compass.showingAddGoal = false
                 models.compass.goalEditDraft = nil

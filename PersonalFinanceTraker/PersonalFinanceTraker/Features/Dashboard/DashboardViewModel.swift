@@ -32,6 +32,13 @@ final class DashboardViewModel {
     var dailyCheckInStatus = DailyCheckInStatus(state: .pending, currentStreakDays: 0)
     var quickTransactionTemplates: [QuickTransactionTemplate] = []
     var showsReminderPrompt = false
+    /// Missed days of the last week (#494), newest first; empty hides the catch-up card.
+    var catchUpDays: [Date] = []
+    /// Set by the catch-up card's "Add"; the shell opens the add form dated to that day and
+    /// clears it (the form is owned several levels above the card — same route as
+    /// `TransactionListViewModel.addExpenseTravelId`).
+    var requestedAddDate: Date? = nil
+    private var permissionBannerDismissed = UserDefaults.standard.bool(forKey: "dismissedReminderPermissionBanner")
     var quickAddError: String? = nil
 
     private let repo: any ITransactionRepository
@@ -166,6 +173,7 @@ final class DashboardViewModel {
         if dailyLoggingStatus.hasLoggedToday {
             DailyCheckInStore.undoNoSpend(for: now)
         }
+        catchUpDays = CatchUpService.missedDays(transactions: transactions, noSpendDateKeys: noSpendDateKeys(), now: now)
         dailyCheckInStatus = PerformanceAuditRecorder.measure("Dashboard.dailyCheckIn") {
             DailyCheckInService.computeStatus(
                 transactions: transactions,
@@ -252,6 +260,31 @@ final class DashboardViewModel {
     func dismissReminderPrompt() {
         UserDefaults.standard.set(true, forKey: Self.dismissedReminderPromptDefaultsKey)
         showsReminderPrompt = false
+    }
+
+    /// `remindersEnabled` comes from the view's `@AppStorage`, so the banner follows the Profile
+    /// toggle; `permission` is observable, so it follows iOS Settings too.
+    func showsPermissionBanner(remindersEnabled: Bool) -> Bool {
+        HabitLoggingService.shouldShowPermissionBanner(
+            remindersEnabled: remindersEnabled,
+            permission: ReminderService.shared.permission,
+            dismissed: permissionBannerDismissed
+        )
+    }
+
+    func dismissPermissionBanner() {
+        permissionBannerDismissed = true
+        UserDefaults.standard.set(true, forKey: "dismissedReminderPermissionBanner")
+    }
+
+    /// Catch-up "No spending" for a past day; the day leaves the list and counts for the streak.
+    func confirmNoSpend(on day: Date) {
+        DailyCheckInStore.confirmNoSpend(for: day)
+        refreshDailyCheckInState()
+    }
+
+    func requestAdd(on day: Date) {
+        requestedAddDate = day
     }
 
     func markReminderPromptAccepted() {

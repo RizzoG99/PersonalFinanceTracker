@@ -295,6 +295,7 @@ actor TransactionActor: ITransactionRepository {
         var desc = FetchDescriptor<RecurrenceRule>(predicate: #Predicate { $0.id == id })
         desc.fetchLimit = 1
         guard let rule = try modelContext.fetch(desc).first else { return }
+        rule.autoRecord = input.autoRecord
         rule.amount = input.amount
         rule.note = input.note
         rule.category = input.category
@@ -515,10 +516,13 @@ actor TransactionActor: ITransactionRepository {
         try modelContext.save()
     }
 
-    /// Bulk-tags (or with `travelId: nil`, untags) the given transactions.
+    /// Bulk-tags (or with `travelId: nil`, untags) the given transactions. Goal transfers are
+    /// never tagged (#483): the form offers no trip for them and a trip total counts every
+    /// negative member as spending. Untagging one that already has a trip stays possible.
     func setTravel(_ travelId: UUID?, forIDs ids: [PersistentIdentifier]) async throws {
         for id in ids {
             guard let model = modelContext.model(for: id) as? TransactionModel else { continue }
+            if travelId != nil, model.goalId != nil { continue }
             model.travelId = travelId
         }
         try modelContext.save()

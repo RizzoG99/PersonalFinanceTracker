@@ -202,16 +202,16 @@ final class SecondaryButtonScenarioTests: ScenarioTestCase {
     /// lazy list drops once scrolled away (Settings is ~25 screens long at AX-XXXL).
     @MainActor
     private func scrollUntilHittable(_ app: XCUIApplication, _ element: XCUIElement, in scrollable: XCUIElement) {
-        if element.waitForExistence(timeout: 2) && element.isHittable && fullyOnScreen(app, element) { return }
+        func isReady() -> Bool { element.exists && element.isHittable && fullyOnScreen(app, element) }
+        _ = element.waitForExistence(timeout: 2)
+        if isReady() { return }
         let frame = scrollable.waitForExistence(timeout: 5) ? scrollable.frame : app.windows.firstMatch.frame
         let origin = app.coordinate(withNormalizedOffset: .zero)
         let start = origin.withOffset(CGVector(dx: frame.midX, dy: frame.minY + frame.height * 0.75))
         let end = origin.withOffset(CGVector(dx: frame.midX, dy: frame.minY + frame.height * 0.25))
-        for _ in 0..<30 {
+        XCTAssertTrue(scrollUntil(drag: {
             start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
-            if element.waitForExistence(timeout: 1) && element.isHittable && fullyOnScreen(app, element) { return }
-        }
-        XCTFail("\(element) never became fully visible")
+        }, isReady), "\(element) never became fully visible")
     }
 
     /// Hittable only needs the centre on screen; the measurement needs the whole button.

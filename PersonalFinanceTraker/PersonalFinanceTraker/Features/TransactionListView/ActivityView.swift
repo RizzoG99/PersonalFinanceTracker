@@ -8,9 +8,11 @@ import SwiftData
 
 struct ActivityView: View {
     @Environment(TransactionListViewModel.self) private var viewModel: TransactionListViewModel
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Binding var showingAddItemView: Bool
     var onScanned: ((ReceiptScan) -> Void)? = nil
     @Binding var showingTravelsView: Bool
+    let materializationService: RecurrenceMaterializationService
 
     @State private var showCategorySheet = false
     @State private var showAmountSheet = false
@@ -95,7 +97,7 @@ struct ActivityView: View {
             }
             .sheet(isPresented: $showingTravelsView, onDismiss: flushPendingAddExpense) {
                 NavigationStack {
-                    TravelsView(onAddExpense: { travelId in
+                    TravelsView(materializationService: materializationService, onAddExpense: { travelId in
                         pendingAddExpenseTravelId = travelId
                         showingTravelsView = false
                     })
@@ -125,6 +127,7 @@ struct ActivityView: View {
             .sheet(isPresented: $showTravelPicker) {
                 NavigationStack {
                     TravelsView(
+                        materializationService: materializationService,
                         mode: .movingSelection,
                         // Read here, where the selection is still intact and the value is
                         // known before the sheet sizes itself.
@@ -137,13 +140,10 @@ struct ActivityView: View {
                 TravelDetailSheet(
                     travel: summary,
                     members: viewModel.members(of: summary),
+                    materializationService: materializationService,
                     onAddExpense: {
                         pendingAddExpenseTravelId = summary.id
                         selectedTravel = nil
-                    },
-                    onSelect: { item in
-                        selectedTravel = nil
-                        viewModel.transactionToEdit = item
                     },
                     onRemoveMember: { viewModel.removeFromTravel($0) },
                     onRename: { name, symbolName in
@@ -165,14 +165,25 @@ struct ActivityView: View {
 
     private func bulkButton(_ label: LocalizedStringKey, _ icon: String, tint: Color = .accentIndigo, role: ButtonRole? = nil, action: @escaping () -> Void) -> some View {
         Button(role: role, action: action) {
-            VStack(spacing: 4) {
-                Image(systemName: icon)
+            // Five titles share one row, so at accessibility sizes they broke mid-word (#479).
+            // The bar then shows its icons only; the title stays the VoiceOver and Voice Control label.
+            if dynamicTypeSize.isAccessibilitySize {
+                Label(label, systemImage: icon)
+                    .labelStyle(.iconOnly)
                     .font(.body)
-                Text(label)
-                    .font(.caption2)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
+                    .foregroundStyle(tint)
+            } else {
+                VStack(spacing: 4) {
+                    Image(systemName: icon)
+                        .font(.body)
+                    Text(label)
+                        .font(.caption2)
+                }
+                .frame(maxWidth: .infinity)
+                .foregroundStyle(tint)
             }
-            .frame(maxWidth: .infinity)
-            .foregroundStyle(tint)
         }
     }
     private var selectionActionBar: some View {
@@ -348,11 +359,13 @@ struct DescriptionBulkEditSheet: View {
     let vm = TransactionListViewModel(repo: TransactionActor.make(container))
     let base: ActivityView = ActivityView(
         showingAddItemView: .constant(false),
-        showingTravelsView: .constant(false)
+        showingTravelsView: .constant(false),
+        materializationService: RecurrenceMaterializationService()
     )
     return base
         .environment(vm)
         .environment(ProfileViewModel())
+        .environment(DataChangedSignal())
         .modelContainer(container)
         .preferredColorScheme(.dark)
 }

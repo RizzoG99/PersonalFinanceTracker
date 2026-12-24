@@ -797,4 +797,36 @@ struct ReceiptParserTests {
         #expect(scan.total == nil)
         #expect(scan.totalCandidates.isEmpty)
     }
+
+    // MARK: - Price-column fallback (#454)
+
+    /// Synthetic receipt whose total label was lost: an item bought twice (4,20) and a total
+    /// printed once (12,50), all in one run of bare prices.
+    private static let unlabelledPriceColumn = [
+        "MERCATO AURORA", "DOCUMENTO COMMERCIALE", "DATA 05/11/2026", "4,20", "4,20", "12,50",
+    ]
+
+    @Test func repeatedItemPriceWithoutALabelIsNotTheTotal() {
+        let scan = ReceiptParser.parse(Self.unlabelledPriceColumn, now: Self.now)
+        #expect(scan.total == nil)
+        #expect(scan.totalCandidates.isEmpty)
+    }
+
+    @Test func labelledTotalStillWinsOverARepeatedItemPrice() {
+        let lines = Array(Self.unlabelledPriceColumn.dropLast()) + ["TOTALE COMPLESSIVO 12,50"]
+        #expect(ReceiptParser.parse(lines, now: Self.now).total == 12.50)
+    }
+
+    @Test func twoDisagreeingOfficialTotalsStillOfferBothAlternatives() {
+        let lines = Array(Self.unlabelledPriceColumn.dropLast())
+            + ["TOTALE COMPLESSIVO 12,50", "TOTALE COMPLESSIVO 15,00"]
+        let scan = ReceiptParser.parse(lines, now: Self.now)
+        #expect(scan.total == nil)
+        #expect(scan.totalCandidates == [12.50, 15.00])
+    }
+
+    @Test func repeatedTotalThatIsAlsoTheLargestIsStillProposedWithoutALabel() {
+        let lines = ["MERCATO AURORA", "DOCUMENTO COMMERCIALE", "1,20", "7,00", "7,00", "7,00"]
+        #expect(ReceiptParser.parse(lines, now: Self.now).total == 7.00)
+    }
 }

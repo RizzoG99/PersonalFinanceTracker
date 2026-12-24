@@ -21,6 +21,12 @@ struct CurrencyAmountField: View {
     // Without this guard that silently steals focus back to Amount well after the user moved on.
     @State private var hasAutoFocused = false
 
+    // The amount is this form's hero value, so it keeps its own display sizes, but scaled with
+    // Dynamic Type instead of fixed (#272). `minimumScaleFactor` below still shrinks a long
+    // amount to the row's width, so this can't push it off screen.
+    @ScaledMetric(relativeTo: .largeTitle) private var amountSize: CGFloat = 44
+    @ScaledMetric(relativeTo: .title) private var symbolSize: CGFloat = 28
+
     /// Parent-owned focus, so a form can chain Amount → Name from the keyboard bar. This field uses
     /// a decimalPad, which has no Return key, so without an external handle on its focus there is no
     /// way off it except dismissing the keyboard. nil keeps the old self-managed behaviour, which is
@@ -41,17 +47,15 @@ struct CurrencyAmountField: View {
     let shouldAutoFocus: Bool
     let focusTrigger: Int
 
-    // Currency formatter for display
-    private var currencyFormatter: NumberFormatter {
+    /// The field's text while it is not being edited. No symbol: the view draws it beside the field.
+    static func displayString(_ value: Double) -> String {
         let formatter = NumberFormatter()
-        formatter.numberStyle = .currencyAccounting
-        formatter.currencyCode = currencyCode
-        formatter.decimalSeparator = ","
+        formatter.numberStyle = .decimal
         formatter.minimumFractionDigits = 2
         formatter.maximumFractionDigits = 2
-        return formatter
+        return formatter.string(from: NSNumber(value: value)) ?? ""
     }
-    
+
     init(
         label: String = "Amount",
         placeholder: String = "0",
@@ -77,17 +81,24 @@ struct CurrencyAmountField: View {
         return formatter.currencySymbol ?? currencyCode
     }
 
+    /// The symbol beside the field is hidden from VoiceOver, so the value says it.
+    private var spokenValue: String {
+        hasFocus || displayText.isEmpty ? displayText : "\(displayText) \(currencySymbol)"
+    }
+
     var body: some View {
         VStack(alignment: .center, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(currencySymbol)
-                    .font(.system(size: 28, weight: .heavy))
+                    .font(.system(size: symbolSize, weight: .heavy))
+                    // The field below says "Amount" and its value; the symbol is part of that.
+                    .accessibilityHidden(true)
                     .foregroundStyle(.secondary)
 
                 amountField
             }
             .blur(radius: isAmountHidden ? 16 : 0)
-            .accessibilityValue(isAmountHidden ? String(localized: "Amount hidden") : displayText)
+            .accessibilityValue(isAmountHidden ? String(localized: "Amount hidden") : spokenValue)
             .animation(.easeInOut(duration: 0.25), value: isAmountHidden)
         }
     }
@@ -108,8 +119,10 @@ struct CurrencyAmountField: View {
                     .textFieldStyle(.plain)
                     .keyboardType(.decimalPad)
                     .submitLabel(.done)
-                    .font(.system(size: 44))
+                    .font(.system(size: amountSize))
                     .fontWeight(.heavy)
+                    // `label` was never applied: VoiceOver only had the placeholder "0" (#272).
+                    .accessibilityLabel(Text(LocalizedStringKey(label)))
                     .foregroundStyle(.primary)
                     .multilineTextAlignment(.center)
                     .minimumScaleFactor(0.4)
@@ -179,11 +192,6 @@ struct CurrencyAmountField: View {
                             updateDisplayText()
                         }
                     }
-                    .onChange(of: currencyCode) { _, _ in
-                        if !hasFocus {
-                            updateDisplayText()
-                        }
-                    }
     }
 
     // MARK: - Private Methods
@@ -227,12 +235,11 @@ struct CurrencyAmountField: View {
         
         if let parsedValue = formatter.number(from: normalizedText)?.doubleValue, parsedValue >= 0 {
             amount = parsedValue
-            // Format the display text with currency
-            displayText = currencyFormatter.string(from: NSNumber(value: amount)) ?? ""
+            displayText = Self.displayString(amount)
         } else {
             // Invalid input, reset to previous valid value or zero
             if amount > 0 {
-                displayText = currencyFormatter.string(from: NSNumber(value: amount)) ?? ""
+                displayText = Self.displayString(amount)
             } else {
                 amount = 0.0
                 displayText = ""
@@ -242,7 +249,7 @@ struct CurrencyAmountField: View {
     
     private func updateDisplayText() {
         if amount > 0 {
-            displayText = currencyFormatter.string(from: NSNumber(value: amount)) ?? ""
+            displayText = Self.displayString(amount)
         } else {
             displayText = ""
         }

@@ -130,11 +130,10 @@ final class SheetThemeCloseButtonScenarioTests: ScenarioTestCase {
         // drops it from the tree.
         let segment = app.segmentedControls.buttons[theme]
         let form = app.collectionViews.firstMatch
-        for _ in 0..<15 where !(segment.exists && segment.isHittable) {
+        XCTAssertTrue(scrollUntil(atMost: 15, drag: {
             form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
                 .press(forDuration: 0.05, thenDragTo: form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
-        }
-        XCTAssertTrue(segment.isHittable, "no \(theme) segment in Settings")
+        }) { segment.exists && segment.isHittable }, "no \(theme) segment in Settings")
         segment.tap()
     }
 

@@ -18,6 +18,7 @@ final class KeyboardBarScenarioTests: ScenarioTestCase {
     /// saw the app stop idling after a few inspector open/cancel cycles, costing 60 s per tap.
     @MainActor
     func testS1_barShowsWhenAddOpensFocused() throws {
+        try skipInDark()
         let app = launchApp()
         let opens = UIDevice.current.userInterfaceIdiom == .pad ? 3 : 6
         var missing: [Int] = []
@@ -43,6 +44,7 @@ final class KeyboardBarScenarioTests: ScenarioTestCase {
     /// Amount → Name swaps the decimal pad for the full keyboard without dismissing it.
     @MainActor
     func testS2_barSurvivesAmountToName() throws {
+        try skipInDark()
         let app = launchApp()
         openAddFocused(app)
         bar(app).tap()
@@ -54,6 +56,7 @@ final class KeyboardBarScenarioTests: ScenarioTestCase {
     /// The form clears focus on `.inactive` and restores it on `.active` (#222).
     @MainActor
     func testS3_barSurvivesBackground() throws {
+        try skipInDark()
         let app = launchApp()
         openAddFocused(app)
         // Well inside BiometricAuthService.defaultGraceInterval (30 s): no PIN overlay on return.
@@ -68,6 +71,7 @@ final class KeyboardBarScenarioTests: ScenarioTestCase {
     /// keyboard-bar tip card and its scrim on the auto-focused opens after it.
     @MainActor
     func testS4_barShowsWithTipsOn() throws {
+        try skipInDark()
         if UIDevice.current.userInterfaceIdiom == .pad { throw XCTSkip("iPad shows no keyboard-bar tips") }
         let app = launchApp(hideTips: false)
         var missing: [Int] = []
@@ -104,12 +108,24 @@ final class KeyboardBarScenarioTests: ScenarioTestCase {
     /// "Keep adding" save: the form resets in place, dropping and then re-taking Amount focus.
     @MainActor
     func testS5_barReturnsAfterKeepAddingSave() throws {
+        try skipInDark()
         let app = launchApp()
         openAddFocused(app)
         amountField(app).typeText("5")
-        app.buttons["Keep adding"].tap()
-        let chip = app.scrollViews["categoryStrip"].buttons.firstMatch
-        XCTAssertTrue(chip.waitForExistence(timeout: 5), "no category chip")
+        // At AX-XXXL the first tap on the bar is sometimes lost (the second one works), which
+        // would leave Keep adding off and close the form on save: tap until it reads On.
+        let keepAdding = app.buttons["Keep adding"]
+        for _ in 0..<3 where keepAdding.value as? String != "On" {
+            keepAdding.tap()
+            _ = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == 'On'"), object: keepAdding)], timeout: 2)
+        }
+        XCTAssertEqual(keepAdding.value as? String, "On", "Keep adding did not turn on")
+        let first = categoryStrip(app).buttons.firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 5), "no category chip")
+        // Looked up by name: once the form scrolls, the strip itself leaves the tree.
+        let chip = app.buttons[first.label].firstMatch
+        // At accessibility sizes the chip is a row that can sit behind the keyboard and its bar.
+        scrollToMoreChip(app, chip)
         chip.tap()
         let save = app.buttons["Add Transaction"]
         XCTAssertTrue(save.waitForExistence(timeout: 5) && save.isEnabled, "save not enabled")
@@ -125,6 +141,7 @@ final class KeyboardBarScenarioTests: ScenarioTestCase {
     /// #347: iPhone's bar shows only icons, but VoiceOver still needs each button's name.
     @MainActor
     func testS6_barButtonsKeepTheirNames() throws {
+        try skipInDark()
         let app = launchApp()
         openAddFocused(app)
         for name in ["Keep adding", "Repeat", "Math operation"] {

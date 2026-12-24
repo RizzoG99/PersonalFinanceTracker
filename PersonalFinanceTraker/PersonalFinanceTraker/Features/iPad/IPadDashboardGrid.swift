@@ -21,6 +21,9 @@ struct IPadDashboardGrid: View {
     @Binding var showingAddItemView: Bool
     /// The next-7-days card's "See all": switches the sidebar to Recurring.
     var onSeeAllUpcoming: (() -> Void)? = nil
+    @FocusState private var whatIfFocus: BalanceCardView.WhatIfField?
+    @AppStorage("reminderEnabled") private var reminderEnabled = false
+    @State private var showingNotificationsOff = false
 
     // iPad portrait and landscape column sizing:
     // - Landscape ~1200pt: 360pt min supports 3+ columns, but 560pt max constrains to ~2 full-width
@@ -42,7 +45,7 @@ struct IPadDashboardGrid: View {
                 }
 
                 LazyVGrid(columns: columns, alignment: .leading, spacing: 20) {
-                    BalanceCardView()
+                    BalanceCardView(whatIfFocus: $whatIfFocus)
 
                     if let summary = viewModel.cycleSummary {
                         MonthCardView(summary: summary) { viewModel.showingCycleForecast = true }
@@ -54,6 +57,7 @@ struct IPadDashboardGrid: View {
                             checkInStatus: viewModel.dailyCheckInStatus,
                             templates: viewModel.quickTransactionTemplates,
                             showsReminderPrompt: viewModel.showsReminderPrompt,
+                            showsPermissionBanner: viewModel.showsPermissionBanner(remindersEnabled: reminderEnabled),
                             onAdd: { showingAddItemView = true },
                             onRepeat: { template in
                                 Task {
@@ -68,11 +72,23 @@ struct IPadDashboardGrid: View {
                                 Task {
                                     if await ReminderService.shared.requestPermission() {
                                         viewModel.markReminderPromptAccepted()
+                                    } else {
+                                        showingNotificationsOff = true
                                     }
                                 }
                             },
-                            onDismissReminder: { viewModel.dismissReminderPrompt() }
+                            onDismissReminder: { viewModel.dismissReminderPrompt() },
+                            onOpenSettings: { ReminderService.openSettings() },
+                            onDismissPermissionBanner: { viewModel.dismissPermissionBanner() }
                         )
+
+                        if !viewModel.catchUpDays.isEmpty {
+                            CatchUpCard(
+                                days: viewModel.catchUpDays,
+                                onNoSpending: { viewModel.confirmNoSpend(on: $0) },
+                                onAdd: { viewModel.requestAdd(on: $0) }
+                            )
+                        }
                     }
 
                     if !viewModel.upcomingWeek.isEmpty {
@@ -110,8 +126,10 @@ struct IPadDashboardGrid: View {
             .padding(24)
         }
         .accessibilityIdentifier("homeDashboard")  // scopes UI-test scrolling to Home
+        .keyboardFieldNavigation($whatIfFocus, order: [.amount], hideFocusButtons: true)
         .navigationTitle("Home")
         .appBackground()
         .task { viewModel.load() }
+        .notificationsOffAlert(isPresented: $showingNotificationsOff)
     }
 }

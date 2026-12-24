@@ -137,6 +137,16 @@ struct HabitLoggingService {
         return loggedDays.count >= 3
     }
 
+    /// The reminder is on in the app but iOS won't deliver it (#494): say so once, instead of
+    /// leaving a toggle that looks fine and a reminder that never comes.
+    static func shouldShowPermissionBanner(
+        remindersEnabled: Bool,
+        permission: ReminderPermissionState,
+        dismissed: Bool
+    ) -> Bool {
+        remindersEnabled && permission == .denied && !dismissed
+    }
+
     private static func isTransfer(_ transaction: TransactionSnapshot) -> Bool {
         if transaction.goalId != nil { return true }
         return looksLikeTransfer(transaction.category) || looksLikeTransfer(transaction.note)

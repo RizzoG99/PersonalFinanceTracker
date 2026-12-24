@@ -129,6 +129,19 @@ struct TransactionActorRecurrenceTests {
         #expect(rule?.startDate == input.startDate) // unchanged — v1 edit UI never changes cadence
     }
 
+    // #471: the auto-record switch on an existing rule, both ways.
+    @Test func updateRecurrenceRulePersistsAutoRecord() async throws {
+        let actor = makeActor()
+        let input = ruleInput(startDate: date(2026, 1, 1))
+        try await actor.addRecurrenceRule(input)
+
+        for autoRecord in [false, true] {
+            let updated = RecurrenceRuleInput(id: input.id, frequency: .monthly, interval: 1, startDate: input.startDate, autoRecord: autoRecord, amount: -1200, note: "Rent", category: "Housing", currencyCode: "EUR")
+            try await actor.updateRecurrenceRule(id: input.id, with: updated)
+            #expect(try await actor.fetchRecurrenceRule(id: input.id)?.autoRecord == autoRecord)
+        }
+    }
+
     @Test func deleteOccurrencesRemovesRowsAndResetsCursor() async throws {
         let actor = makeActor()
         let input = ruleInput(startDate: date(2026, 1, 1))

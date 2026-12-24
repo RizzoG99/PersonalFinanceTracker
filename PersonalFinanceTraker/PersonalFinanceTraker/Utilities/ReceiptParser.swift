@@ -367,9 +367,13 @@ enum ReceiptParser {
     /// a mode that is actually repeated and actually unique. A tie returns nil rather than picking
     /// one, so the caller falls through to "no total" and asks the user instead of guessing.
     ///
-    /// ponytail: mode over the longest run only. A receipt printing its total once and the same
-    /// item price twice would beat it — no fixture does, and the failure is a visible wrong number
-    /// rather than a silent one. Pair labels properly if that ever shows up.
+    /// The mode must also be the largest amount in the run: a total is never smaller than one of
+    /// the items it adds up. Without that, an item bought twice (4,20 / 4,20) beat a total printed
+    /// once (12,50) and was autofilled as the amount (#454).
+    ///
+    /// ponytail: cash tendered larger than the total, printed in the same price column, also fails
+    /// that test and leaves the amount empty — safe, but a lost autofill. Pair labels properly if
+    /// that turns out to matter.
     private static func modalAmountInPriceColumn(in lines: [String]) -> Decimal? {
         var longestRun: [Decimal] = []
         var currentRun: [Decimal] = []
@@ -386,7 +390,8 @@ enum ReceiptParser {
 
         let counts = longestRun.reduce(into: [Decimal: Int]()) { $0[$1, default: 0] += 1 }
         guard let best = counts.max(by: { $0.value < $1.value }), best.value > 1,
-              counts.filter({ $0.value == best.value }).count == 1 else { return nil }
+              counts.filter({ $0.value == best.value }).count == 1,
+              best.key == longestRun.max() else { return nil }
         return best.key
     }
 

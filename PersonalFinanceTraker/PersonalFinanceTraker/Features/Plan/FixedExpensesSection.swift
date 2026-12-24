@@ -415,6 +415,13 @@ private struct FixedExpenseSuggestionCard: View {
                         .tint(.accentIndigo)
                 }
 
+                if suggestion.leavesGoalUnchanged(autoRecord: autoRecord) {
+                    Text("Confirming won't add money to the goal: you record each transfer yourself.")
+                        .font(.caption)
+                        .foregroundStyle(.textDim)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 12) { actions }
                     VStack(spacing: 8) { actions }

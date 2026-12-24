@@ -17,12 +17,16 @@ import SwiftData
 /// bulk edits and recurrence-deletion scope logic are reused, not reimplemented.
 struct IPadLedgerTable: View {
     @Environment(TransactionListViewModel.self) private var viewModel
+    let materializationService: RecurrenceMaterializationService
     @Binding var showingAddItemView: Bool
+    /// The shell owns the Travels sheet, so this only asks for it.
+    @Binding var showingTravelsView: Bool
 
     @State private var sortOrder = [KeyPathComparator(\TransactionSnapshot.timestamp, order: .reverse)]
     @State private var showCategorySheet = false
     @State private var showAmountSheet = false
     @State private var showNoteSheet = false
+    @State private var showTravelPicker = false
     @FocusState private var searchFocused: Bool
 
     private var rows: [TransactionSnapshot] {
@@ -53,7 +57,9 @@ struct IPadLedgerTable: View {
                 showCategory: $showCategorySheet,
                 showAmount: $showAmountSheet,
                 showNote: $showNoteSheet,
-                viewModel: viewModel
+                showTravel: $showTravelPicker,
+                viewModel: viewModel,
+                materializationService: materializationService
             ))
             .onAppear { viewModel.load() }
     }
@@ -73,6 +79,12 @@ struct IPadLedgerTable: View {
             }
         }
         .navigationTitle("Activity")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Travels", systemImage: "airplane") { showingTravelsView = true }
+                    .tint(Color.textPrimary) // neutral, as on iPhone (#257)
+            }
+        }
         .searchable(text: searchText, prompt: "Search transactions...")
         .searchFocused($searchFocused)
         .keyboardAction("f", title: "Find") { searchFocused = true }
@@ -107,12 +119,14 @@ struct IPadLedgerTable: View {
         }
     }
 
-    /// The three bulk-edit sheets, reused as-is from the iPhone Activity screen.
+    /// The bulk-edit sheets, reused as-is from the iPhone Activity screen.
     private struct BulkEditSheets: ViewModifier {
         @Binding var showCategory: Bool
         @Binding var showAmount: Bool
         @Binding var showNote: Bool
+        @Binding var showTravel: Bool
         let viewModel: TransactionListViewModel
+        let materializationService: RecurrenceMaterializationService
 
         func body(content: Content) -> some View {
             content
@@ -134,6 +148,16 @@ struct IPadLedgerTable: View {
                     DescriptionBulkEditSheet(count: viewModel.selectedIDs.count) { note in
                         viewModel.bulkSetNote(note)
                         showNote = false
+                    }
+                    .presentationBackground { AppBackground() }
+                }
+                .sheet(isPresented: $showTravel) {
+                    NavigationStack {
+                        TravelsView(
+                            materializationService: materializationService,
+                            mode: .movingSelection,
+                            selectionHasTravel: viewModel.selectionHasTravel
+                        )
                     }
                     .presentationBackground { AppBackground() }
                 }
@@ -258,7 +282,21 @@ struct IPadLedgerTable: View {
             .padding(.vertical, 8)
     }
 
+    /// Titles while they fit, icons in a narrow column, and a sideways scroll beside an open
+    /// inspector, so every action stays reachable.
     private var selectionBar: some View {
+        ViewThatFits(in: .horizontal) {
+            selectionActions
+            selectionActions.labelStyle(.iconOnly)
+            ScrollView(.horizontal) {
+                selectionActions.labelStyle(.iconOnly)
+            }
+        }
+        .padding(.vertical, 12)
+        .background(.bar)
+    }
+
+    private var selectionActions: some View {
         HStack(spacing: 16) {
             Text("\(viewModel.selectedIDs.count) selected")
                 .font(.subheadline.weight(.semibold))
@@ -267,13 +305,12 @@ struct IPadLedgerTable: View {
             Button("Category", systemImage: "tag") { showCategorySheet = true }
             Button("Amount", systemImage: "eurosign.circle") { showAmountSheet = true }
             Button("Description", systemImage: "text.alignleft") { showNoteSheet = true }
+            Button("Travel", systemImage: "airplane") { showTravelPicker = true }
             Button("Delete", systemImage: "trash", role: .destructive) { deleteSelected() }
                 .keyboardShortcut(.delete, modifiers: [])
             Button("Done") { viewModel.deselectAll() }
         }
         .padding(.horizontal, 20)
-        .padding(.vertical, 12)
-        .background(.bar)
     }
 
     @ViewBuilder
@@ -285,6 +322,10 @@ struct IPadLedgerTable: View {
             Button("Set Category…", systemImage: "tag") {
                 viewModel.selectedIDs = ids
                 showCategorySheet = true
+            }
+            Button("Move to Travel…", systemImage: "airplane") {
+                viewModel.selectedIDs = ids
+                showTravelPicker = true
             }
             Button("Delete", systemImage: "trash", role: .destructive) {
                 viewModel.selectedIDs = ids

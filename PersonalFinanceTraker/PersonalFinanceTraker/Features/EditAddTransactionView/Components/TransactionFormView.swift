@@ -47,7 +47,6 @@ struct TransactionFormView: View {
     /// `viewModel.amount`, not a reformatting of it, so the amount field's own parsing
     /// (currency formatting, hidden-amounts blur) never has to understand operator characters.
     @State private var mathExpression: String = ""
-
     @FocusState private var focusedField: TransactionFormField?
 
     @Environment(\.scenePhase) private var scenePhase
@@ -145,6 +144,19 @@ struct TransactionFormView: View {
                             focus: $focusedField
                         )
                         .accessibilityHint(viewModel.isAmountFromScan ? String(localized: "Scanned — check before saving") : "")
+                        if mathMode {
+                            // A real TextField, not a label: digits go wherever the keyboard's focus
+                            // is, so this — not viewModel.amount — is focused while calculating.
+                            // In the form, not the keyboard toolbar: before iOS 27 a field in the
+                            // toolbar can't take focus, and math mode ended the moment it began.
+                            TextField("0", text: expressionDisplayBinding)
+                                .keyboardType(.decimalPad)
+                                .focused($focusedField, equals: .mathExpression)
+                                .accessibilityIdentifier("mathExpression")
+                                .accessibilityLabel("Math operation")
+                                .font(.system(.title3, design: .monospaced))
+                                .lineLimit(1)
+                        }
                         if !viewModel.receiptTotalCandidates.isEmpty {
                             ReceiptTotalCandidatesRow(
                                 candidates: viewModel.receiptTotalCandidates,
@@ -187,6 +199,11 @@ struct TransactionFormView: View {
                                 // changes these — changing startDate would shift every future
                                 // occurrence date.
                                 LabeledContent("Frequency", value: rule.frequency.cadenceLabel(interval: rule.interval))
+                                if viewModel.showsAutoRecordSwitch {
+                                    Toggle("Record it for me each time", isOn: $viewModel.autoRecord)
+                                        .tint(.accentIndigo)
+                                        .accessibilityIdentifier("autoRecordToggle")
+                                }
                             } else {
                                 Picker("Frequency", selection: $viewModel.recurrenceFrequency) {
                                     ForEach(RecurrenceFrequency.allCases, id: \.self) { freq in
@@ -332,7 +349,7 @@ struct TransactionFormView: View {
                 // to actually settle, only then request focus) instead of setting focus directly —
                 // same fix as AddGoalSheet's chevrons: a field currently scrolled out of the Form
                 // doesn't reliably take focus from a bare FocusState assignment.
-                .keyboardFieldNavigation($focusedField, order: [.amount, .name], hideDone: mathMode, hideFocusButtons: mathMode, navigate: { field in
+                .keyboardFieldNavigation($focusedField, order: [.amount, .name], hideDone: mathMode, hideFocusButtons: mathMode, showsAccessory: focusedField == .amount || mathMode, navigate: { field in
                     withAnimation {
                         proxy.scrollTo(field, anchor: .center)
                     } completion: {
@@ -343,17 +360,13 @@ struct TransactionFormView: View {
                 }) {
                     // Everything below is Amount-specific (Keep adding/Repeat only make sense at
                     // save time while entering the first field; the calculator only ever operates
-                    // on the amount). Hidden (not removed) while Name is focused so it doesn't
-                    // leak into the bar (#50) — removing it via `if` instead of `.opacity` made
-                    // the whole capsule visibly narrow every time Name took focus, since a
-                    // keyboard toolbar item sizes to its content's ideal width, not to whatever's
-                    // available. Keeping the content structurally present and only toggling its
-                    // visibility/interactivity keeps that ideal width constant.
+                    // on the amount), so it's left out while Name is focused (#50). One `HStack`,
+                    // so the system draws it as one group between ‹ › and Done.
                     let showsAmountContent = focusedField == .amount || mathMode
                     let isAddMode = viewModel.editingItem == nil && viewModel.editingRule == nil
                     
                     if showsAmountContent {
-                        Group {
+                        HStack {
                             // Save-time mode, not a form field — lives on the keyboard accessory bar
                             // instead, visible exactly while the keyboard the Add button used to sit
                             // above is open. Add mode only.
@@ -390,20 +403,6 @@ struct TransactionFormView: View {
                             }
 
                             if mathMode {
-                                // The expression bubble is a real (small, borderless) TextField, not a
-                                // label: digits always go wherever the system keyboard's current focus
-                                // is, so this — not viewModel.amount — has to be the focused control
-                                // while calculating, or typed digits would have nowhere to land.
-                                TextField("0", text: expressionDisplayBinding)
-                                    .keyboardType(.decimalPad)
-                                    .focused($focusedField, equals: .mathExpression)
-                                    .font(.system(.callout, design: .monospaced))
-                                    .lineLimit(1)
-                                    .frame(minWidth: 60, maxWidth: 140)
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 6)
-                                    .background(Color.surfaceRaised, in: Capsule())
-
                                 operatorButton("+", systemImage: "plus", accessibilityLabel: "Add")
                                 operatorButton("-", systemImage: "minus", accessibilityLabel: "Subtract")
                                 operatorButton("×", systemImage: "multiply", accessibilityLabel: "Multiply")
@@ -432,7 +431,6 @@ struct TransactionFormView: View {
                             // two neutral siblings that were actually off.
                             .tint(mathMode ? Color.accentIndigo : Color.primary)
                         }
-                        .frame(maxWidth: .infinity)
                     }
                 }
                 // Both inputs to tipVisible have to be watched: focus and TipKit's currentTip
@@ -450,18 +448,16 @@ struct TransactionFormView: View {
                     }
                     // Scrolls whichever field just took focus above the keyboard — without this
                     // the Name row, several sections down, stayed hidden behind it (#54). Skipped
-                    // for .mathExpression: that bubble lives inline in the keyboard bar itself,
-                    // not a row in the Form, so there's nothing to scroll to.
+                    // for .mathExpression: it sits right under the Amount field, already in view.
                     guard let field, field != .mathExpression else { return }
                     // .top, not .center: centering only leaves room for the raw keyboard, not the
-                    // extra ~40-70pt the custom accessory bar (chevrons/Done, plus the Amount-only
+                    // extra ~40-70pt the keyboard buttons (chevrons/Done, plus the Amount-only
                     // row) adds above it — a field centered in what Form thinks is the visible
                     // area can still end up right behind that bar. Anchoring to the row's top edge
                     // leaves the whole remaining viewport height below it as clearance instead.
                     withAnimation { proxy.scrollTo(field, anchor: .top) }
                 }
-                .onChange(of: tips.currentTip?.id) { _, _ in syncTipVisibility() }
-                // The keyboard is a system-owned window that draws over the privacy cover, so it
+                .onChange(of: tips.currentTip?.id) { _, _ in syncTipVisibility() }                // The keyboard is a system-owned window that draws over the privacy cover, so it
                 // stays on screen — and in the task-switcher snapshot — unless it is dismissed.
                 //
                 // Done here rather than by the cover itself, for two reasons. Ordering: at
@@ -570,7 +566,8 @@ struct TransactionFormView: View {
     private func enterMathMode() {
         mathExpression = viewModel.amount > 0 ? plainString(viewModel.amount) : ""
         mathMode = true
-        focusedField = .mathExpression
+        // Next run loop: the field isn't there yet to take focus in this update.
+        Task { focusedField = .mathExpression }
     }
 
     /// Appends an operator, replacing a trailing one instead of stacking ("5+" tap "×" → "5×")
@@ -731,6 +728,7 @@ struct CategoryChipsGrid: View {
     /// Amount's keyboard is restored by the system over the sheet (#259).
     var onWillShowAll: () -> Void = {}
     @Query(sort: \CategoryModel.name) private var existingCategories: [CategoryModel]
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showAll = false
     @State private var showAddCategory = false
     @State private var openAddCategoryAfterPickerDismiss = false
@@ -756,35 +754,7 @@ struct CategoryChipsGrid: View {
     // most-used categories come first (see filteredCategories), the selection auto-scrolls into
     // view, and the "More…" chip opens the full searchable list plus category creation.
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(inlineCategories) { category in
-                        CategoryChip(
-                            category: category,
-                            isSelected: selectedCategory?.persistentId == category.persistentId
-                        ) {
-                            selectedCategory = category
-                        }
-                        .id(category.id)
-                    }
-                    MoreChip {
-                        onWillShowAll()
-                        showAll = true
-                    }
-                }
-                .padding(.vertical, 2)
-            }
-            .accessibilityIdentifier("categoryStrip")  // scopes UI-test queries to the form
-            .onChange(of: selectedCategory?.id) { _, id in
-                // Keep the current selection visible; on reset (nil) return to the start.
-                if let id {
-                    withAnimation { proxy.scrollTo(id, anchor: .center) }
-                } else if let first = inlineCategories.first {
-                    withAnimation { proxy.scrollTo(first.id, anchor: .leading) }
-                }
-            }
-        }
+        chips
         .sheet(isPresented: $showAll, onDismiss: openPendingAddCategorySheet) {
             CategoryPickerSheet(
                 categories: categories,
@@ -804,10 +774,125 @@ struct CategoryChipsGrid: View {
         }
     }
 
+    @ViewBuilder
+    private var chips: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            // A strip of fixed-width chips can't show a name at these sizes, and one chip per
+            // screen means a lot of scrolling to choose (#271): full-width rows, one under the
+            // other, like the Home and Plan cards at these sizes.
+            VStack(spacing: 8) {
+                ForEach(inlineCategories) { category in
+                    CategoryChip(
+                        category: category,
+                        isSelected: selectedCategory?.persistentId == category.persistentId
+                    ) {
+                        selectedCategory = category
+                    }
+                }
+                MoreChip {
+                    onWillShowAll()
+                    showAll = true
+                }
+            }
+            .padding(.vertical, 2)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("categoryStrip")  // scopes UI-test queries to the form
+        } else {
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(inlineCategories) { category in
+                            CategoryChip(
+                                category: category,
+                                isSelected: selectedCategory?.persistentId == category.persistentId
+                            ) {
+                                selectedCategory = category
+                            }
+                            .id(category.id)
+                        }
+                        MoreChip {
+                            onWillShowAll()
+                            showAll = true
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+                .accessibilityIdentifier("categoryStrip")  // scopes UI-test queries to the form
+                .onChange(of: selectedCategory?.id) { _, id in
+                    // Keep the current selection visible; on reset (nil) return to the start.
+                    if let id {
+                        withAnimation { proxy.scrollTo(id, anchor: .center) }
+                    } else if let first = inlineCategories.first {
+                        withAnimation { proxy.scrollTo(first.id, anchor: .leading) }
+                    }
+                }
+            }
+        }
+    }
+
     private func openPendingAddCategorySheet() {
         guard openAddCategoryAfterPickerDismiss else { return }
         openAddCategoryAfterPickerDismiss = false
         showAddCategory = true
+    }
+}
+
+/// What sits inside a category chip, sized with the text (#271). Up to the largest regular text
+/// size it is the compact column of icon over name, its width and icon growing with the font so
+/// a name wraps the same way at every size. From the accessibility sizes it is a full-width row
+/// (icon, then the whole name), because no fixed-width chip can show a name there.
+private struct ChipLabel: View {
+    let systemImage: String
+    let title: Text
+    let tint: Color
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .caption2) private var chipWidth: CGFloat = 84
+    @ScaledMetric(relativeTo: .caption2) private var iconSize: CGFloat = 20
+    @ScaledMetric(relativeTo: .caption2) private var iconRow: CGFloat = 24
+    @ScaledMetric(relativeTo: .caption2) private var nameMinHeight: CGFloat = 27  // two caption2 lines
+    // The icon column grows with the icon: a fixed width let wide symbols (cup, hammer, gamepad)
+    // spill over the row's left edge at the largest sizes.
+    @ScaledMetric(relativeTo: .title3) private var iconColumn: CGFloat = 40
+
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            HStack(spacing: 12) {
+                icon
+                    .font(.title3)
+                    .frame(width: iconColumn)
+                title
+                    .font(.body)
+                    .multilineTextAlignment(.leading)
+                    .foregroundStyle(.textPrimary)
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .padding(.horizontal, 4)
+        } else {
+            VStack(spacing: 6) {
+                icon
+                    .font(.system(size: iconSize))
+                    .frame(height: iconRow)  // fixed icon row so every chip is the same height
+                title
+                    .font(.caption2)
+                    // Room for 2 lines even for 1-line labels so chips are usually the same
+                    // height, but no line limit: a name that needs a third line grows the chip
+                    // instead of being cut off (#271).
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(minHeight: nameMinHeight, alignment: .top)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.textPrimary)
+            }
+            // Fixed width so chips line up in the horizontal scroller (was maxWidth:.infinity for the grid).
+            .frame(width: chipWidth)
+        }
+    }
+
+    private var icon: some View {
+        Image(systemName: systemImage)
+            .foregroundStyle(tint)
+            .accessibilityHidden(true)  // the button reads as the name alone
     }
 }
 
@@ -818,18 +903,7 @@ struct MoreChip: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 6) {
-                Image(systemName: "ellipsis")
-                    .font(.system(size: 20))
-                    .foregroundStyle(.textPrimary)
-                    .frame(height: 24)  // match CategoryChip's icon row so heights line up
-                Text("More")
-                    .font(.caption2)
-                    .lineLimit(2, reservesSpace: true)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(.textPrimary)
-            }
-            .frame(width: 84)
+            ChipLabel(systemImage: "ellipsis", title: Text("More"), tint: .textPrimary)
             .padding(.vertical, 12)
             .padding(.horizontal, 8)
             .overlay(
@@ -848,6 +922,8 @@ struct CategoryPickerSheet: View {
     @Binding var selectedCategory: CategorySnapshot?
     let onAddCategory: () -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .caption2) private var cellMinimum: CGFloat = 100
     @State private var search = ""
 
     init(
@@ -864,6 +940,14 @@ struct CategoryPickerSheet: View {
         Self.matching(categories, search: search)
     }
 
+    /// One column of rows at accessibility sizes; otherwise as many chips as fit, with cells
+    /// that grow with the chip (#271).
+    private var columns: [GridItem] {
+        dynamicTypeSize.isAccessibilitySize
+            ? [GridItem(.flexible())]
+            : [GridItem(.adaptive(minimum: cellMinimum), spacing: 12)]
+    }
+
     /// The chip renders `name.localizedCategoryDisplay`, so that is what people type ("Spesa",
     /// not "Groceries"). Matching the raw stored name alone made every built-in category
     /// unsearchable in any non-English locale (#150).
@@ -875,7 +959,7 @@ struct CategoryPickerSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 12)], spacing: 12) {
+                LazyVGrid(columns: columns, spacing: 12) {
                     ForEach(filtered) { category in
                         CategoryChip(
                             category: category,
@@ -894,7 +978,10 @@ struct CategoryPickerSheet: View {
             .searchable(text: $search, prompt: Text("Search categories"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    // Icon only: a word here can't scale or fit beside the title (#273). The
+                    // title stays the button's VoiceOver label.
+                    Button("Cancel", systemImage: "xmark") { dismiss() }
+                        .labelStyle(.iconOnly)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("New Category", systemImage: "plus") {
@@ -919,22 +1006,11 @@ struct CategoryChip: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 6) {
-                Image(systemName: category.systemImage)
-                    .font(.system(size: 20))
-                    .foregroundStyle(category.categoryColor)
-                    .frame(height: 24)  // fixed icon row so every chip is the same height
-                    .accessibilityHidden(true)  // the button reads as the category name alone
-
-                Text(category.name.localizedCategoryDisplay)
-                    .font(.caption2)
-                    // Reserve 2 lines even for 1-line labels so every chip is the same height.
-                    .lineLimit(2, reservesSpace: true)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(.textPrimary)
-            }
-            // Fixed width so chips line up in the horizontal scroller (was maxWidth:.infinity for the grid).
-            .frame(width: 84)
+            ChipLabel(
+                systemImage: category.systemImage,
+                title: Text(category.name.localizedCategoryDisplay),
+                tint: category.categoryColor
+            )
             .padding(.vertical, 12)
             .padding(.horizontal, 8)
             .background(

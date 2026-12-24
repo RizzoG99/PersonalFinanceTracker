@@ -94,6 +94,55 @@ class ScenarioTestCase: XCTestCase {
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
     }
 
+    /// Repeats `drag` until `isReady`, at most `turns` times, and gives up as soon as two drags
+    /// in a row move nothing: that is the end of the content. Two, because a single drag can be
+    /// lost while a sheet or the sidebar is still moving. Returns whether `isReady` came true.
+    ///
+    /// Keep `isReady` to immediate reads (`exists && isHittable`): it runs after every drag, and
+    /// `waitForExistence` costs a second even when the element is there. Wait for a slow screen
+    /// once, before calling this.
+    @MainActor
+    @discardableResult
+    func scrollUntil(atMost turns: Int = 30, drag: () -> Void, _ isReady: () -> Bool) -> Bool {
+        if isReady() { return true }
+        var before = layout()
+        var stuck = 0
+        for _ in 0..<turns {
+            drag()
+            if isReady() { return true }
+            let after = layout()
+            stuck = after != nil && after == before ? stuck + 1 : 0
+            if stuck == 2 { break }
+            before = after
+        }
+        // Content that arrives late, without any scrolling.
+        let deadline = Date.now.addingTimeInterval(2)
+        while Date.now < deadline {
+            Thread.sleep(forTimeInterval: 0.2)
+            if isReady() { return true }
+        }
+        return false
+    }
+
+    /// Every element's frame, label and value in one round trip. Not a screenshot: the clock, a
+    /// blinking cursor or a fading scroll bar would make a still screen look like it moved.
+    @MainActor
+    private func layout() -> NSDictionary? {
+        (try? XCUIApplication().snapshot())?.dictionaryRepresentation as NSDictionary?
+    }
+
+    /// For a scenario about behaviour or geometry, where dark mode can't change the outcome: it
+    /// runs in the light passes only. Not for one that checks colours or audits a screen no other
+    /// scenario shows in dark.
+    func skipInDark() throws {
+        try XCTSkipIf(variant.hasPrefix("dark"), "Same outcome in dark: runs in the light passes")
+    }
+
+    /// For a scenario that forces its own text size: the large-text pass would repeat the light one.
+    func skipInLargeText() throws {
+        try XCTSkipIf(variant.hasSuffix("axxxl"), "Forces its own text size: runs in the default-size passes")
+    }
+
     /// The screen once two captures in a row match, so scroll momentum or a fading sidebar
     /// doesn't reach the picture or the audit that follows it. A blinking cursor can keep it
     /// from settling; it then returns the latest capture after the time limit.
@@ -125,6 +174,8 @@ class ScenarioTestCase: XCTestCase {
         // The selected "Home" row, a system-drawn cell that the screenshots show whole.
         ("IPadSidebar", "Text clipped", ["Home"], 400),
         ("IPadSidebar", "Dynamic Type font sizes are partially unsupported", ["Home"], 400),
+        // The "New" badge on the Settings row: reported in some runs only.
+        ("IPadSidebar", "Dynamic Type font sizes are partially unsupported", ["New"], 400),
         // iPad Home at AX sizes with the sidebar hidden: the two-column grid (#409), findings with no element.
         ("IPadAX", "Text clipped", ["?"], 409),
         ("IPadAX", "Dynamic Type font sizes are unsupported", ["?"], 409),
@@ -138,13 +189,23 @@ class ScenarioTestCase: XCTestCase {
             // `-seedPendingCheckIn`'s transactions.
             "Bus ticket", "Public Transport",
         ], 275),
+        // Home's Catch up card (#494): the header, subtitle and "<weekday>, <date>" row labels (#496).
+        ("Home", "Dynamic Type font sizes are partially unsupported", [
+            "Catch up", "Days without a check-in",
+            "Monday, *", "Tuesday, *", "Wednesday, *", "Thursday, *", "Friday, *", "Saturday, *", "Sunday, *",
+        ], 496),
+        // Settings' reminder rows once the reminder is on (#494); only #494's S3 turns it on (#496).
+        ("Settings", "Dynamic Type font sizes are partially unsupported", [
+            "Off in iOS Settings", "Open Settings", "When", "Time",
+        ], 496),
         // The same fixed-font category caption, in the Home column the wider AX sidebar narrows (#219).
         ("Home", "Text clipped", ["Public Transport"], 275),
         // iPad near-limit budget bars: category name and "€spent / €budget" (#342's scenarios).
         ("Home", "Dynamic Type font sizes are partially unsupported", ["Clothing", "Streaming Services", "€* / €*"], 345),
 
-        // The name field: it has no label, and `-skipOnboarding` fills in "Alex".
-        ("Settings", "Text clipped", ["value=Alex"], 353),
+        // Settings' Form, from here to #412's: these follow the scroll position, not the row. A
+        // stock header or Label button put in the same place is reported too, and the rows are
+        // whole at the largest text size.
         ("Settings", "Dynamic Type font sizes are partially unsupported", ["DATA"], 354),
         ("Settings", "Dynamic Type font sizes are unsupported", ["DISCOVER"], 354),
         // The backup rows under "Back Up Now"; "?" are unlabeled elements beside them (iPhone).
@@ -166,19 +227,22 @@ class ScenarioTestCase: XCTestCase {
             "Copy", "Copied",
         ], 392),
 
-        // Category chips in the inline strip and the More chip.
-        ("AddTransaction", "Dynamic Type font sizes are partially unsupported", defaultCategoryNames + ["More"], 271),
-        ("AddTransaction", "Text clipped", defaultCategoryNames, 271),
         // Goal chips, with `-seedGoalProjections`' first goals on screen.
         ("AddTransaction", "Dynamic Type font sizes are partially unsupported", ["Japan trip", "New laptop", "Emergency fund"], 363),
         ("AddTransaction", "Text clipped", ["Japan trip", "New laptop", "Emergency fund"], 363),
-        // The amount field and its currency symbol.
-        ("AddTransaction", "Element has no description", [""], 272),
-        ("AddTransaction", "Dynamic Type font sizes are unsupported", ["", "€"], 272),
-        ("AddTransaction", "Text clipped", [""], 272),
-        ("AddTransaction", "Dynamic Type font sizes are partially unsupported", ["Cancel"], 273),
-        ("AddTransaction", "Text clipped", ["New Transaction"], 273),
+        // The form's last rows, system-drawn: the Date row, the trip picker and the trip footer.
+        // Still reported after the footer got a text style and with the keyboard down, and the
+        // finding doesn't move when the form is scrolled; no cause found in the app (#274, #474).
+        ("AddTransaction", "Dynamic Type font sizes are partially unsupported", ["Date"], 474),
         ("AddTransaction", "Dynamic Type font sizes are partially unsupported", ["Group a trip's expenses*"], 274),
+        // The same form editing a trip's expense, over the trip (#469's S1 only, so the unnamed
+        // element can't hide one on another screen); and on iPad light an element the audit doesn't name.
+        ("TripExpenseEditor", "Dynamic Type font sizes are partially unsupported", ["Date", "Choose which one"], 474),
+        ("IPadTripExpenseEditor", "Potentially inaccessible element", ["?"], 269),
+        // Unattributed, on some iPad runs only (#469's S2).
+        ("IPadTripDetail", "Potentially inaccessible element", ["?"], 269),
+        // The trip detail's toolbar button.
+        ("TravelDetail", "Dynamic Type font sizes are partially unsupported", ["Done"], 273),
 
         // Activity's Income / Expenses summary cards, found by #257's S2. Their totals are unsigned
         // ("€2,900.00") and move with the month the relative sample dates fall in; row amounts
@@ -193,8 +257,11 @@ class ScenarioTestCase: XCTestCase {
         ("Activity", "Text clipped", ["?"], 403),
         // Unattributed, like Home's and the Siri guide's.
         ("Activity", "Potentially inaccessible text", ["?"], 269),
+        // A day header of the list; its text follows the date. A virtual screen, passed only by the
+        // iPhone Activity audit that meets it, so it can't hide a finding anywhere else.
+        ("ActivityDayHeader", "Dynamic Type font sizes are partially unsupported", ["* ??? 20??", "Today", "Yesterday"], 418),
 
-        ("Recurring", "Dynamic Type font sizes are partially unsupported", ["Close"], 273),
+        ("Recurring","Dynamic Type font sizes are partially unsupported", ["Close"], 273),
         ("Recurring", "Label not human-readable", ["-€*"], 349),
 
         // Fixed-expense suggestion cards: Plan on iPhone, Recurring on iPad.
@@ -215,14 +282,131 @@ class ScenarioTestCase: XCTestCase {
         ], 381),
 
         ("HiddenSuggestions", "Dynamic Type font sizes are partially unsupported", ["Done"], 273),
+        ("GoalDetail", "Dynamic Type font sizes are partially unsupported", ["Done"], 273),
 
-        ("CategoryPicker", "Dynamic Type font sizes are partially unsupported", defaultCategoryNames, 271),
-        ("CategoryPicker", "Text clipped", defaultCategoryNames, 271),
-        ("CategoryPicker", "Dynamic Type font sizes are partially unsupported", ["Cancel"], 273),
-        ("CategoryPicker", "Text clipped", ["Cancel"], 273),
+        // The Activity filter sheets' system toolbar buttons (iPad).
+        ("CustomRange", "Dynamic Type font sizes are partially unsupported", ["Cancel", "Apply"], 273),
+        ("AmountFilter", "Dynamic Type font sizes are partially unsupported", ["Cancel", "Apply"], 273),
+
         ("CategoryPicker", "Potentially inaccessible text", ["?"], 269),
         ("CategoryPicker", "Potentially inaccessible element", ["?"], 269),
+
+        // The empty Travels sheet; the screenshots show these texts whole (#478's S3).
+        ("TravelsEmpty", "Text clipped", ["No travels yet", "Group a trip's expenses to see what the whole trip cost.", "Add Travel"], 480),
+        // iPad has its own screen names: only Close is exempt there, the clipping is iPhone's (#480).
+        ("TravelsEmpty", "Dynamic Type font sizes are partially unsupported", ["Close"], 273),
+        ("TravelsEmptyPad", "Dynamic Type font sizes are partially unsupported", ["Close"], 273),
+
+        // The Travels list: a trip row, cut off by the sheet's height at large text sizes (#478's S3).
+        ("Travels", "Text clipped", ["Madrid", "0 expenses", "€0.00"], 480),
+        ("Travels", "Dynamic Type font sizes are partially unsupported", ["Close"], 273),
+        ("TravelsPad", "Dynamic Type font sizes are partially unsupported", ["Close"], 273),
+
+        // The iPad Activity table's cells: dates and amounts vary, names are SampleData's.
+        ("IPadLedger", "Hit area is too small", ["?"], 481),
+        ("IPadLedger", "Label not human-readable", ["-€*", "+€*"], 481),
+        // Which cells the audit names depends on what is scrolled into view, so both list them all.
+        ("IPadLedger", "Dynamic Type font sizes are partially unsupported", ledgerCellNames, 481),
+        ("IPadLedger", "Text clipped", ["Date", "-€*", "+€*"] + ledgerCellNames, 481),
+
+        // iPhone's multi-select bar and toolbar (#478's S5). The iPad bar is a different screen name.
+        ("SelectionBar", "Dynamic Type font sizes are partially unsupported", ["Cancel", "Select All", "2 selected"], 273),
+
+        // #471's audits. Each screen key below is passed by one audit of
+        // `GoalRecurringTransferScenarioTests` only, so these can't hide findings elsewhere.
+        // iPhone Plan scrolled to the goal card: the card, the Goals header (" " is an unnamed
+        // blank text beside it) and the budget rows still on screen above them.
+        ("PlanGoalCard", "Dynamic Type font sizes are partially unsupported", [
+            "Goals", "What you're saving toward", "Emergency fund", "0%", "Add a contribution", " ",
+            "This cycle, per category", "Clothing", "Coffee & Drinks", "Gas", "Groceries", "Restaurants",
+            "Streaming Services", "€* / €*",
+        ], 504),
+        // The goal detail's saved and target amounts.
+        ("GoalDetail", "Label not human-readable", ["€0.00", "€5,000.00"], 504),
+        // The recurring transfer form with "Record it for me each time" on: the "Starts" row
+        // (iPhone, default text size) and findings that name no element.
+        ("AutoRecordForm", "Dynamic Type font sizes are partially unsupported", ["Starts", "?"], 505),
+        ("AutoRecordForm", "Dynamic Type font sizes are unsupported", ["?"], 505),
+        ("AutoRecordForm", "Text clipped", ["?"], 505),
+        ("AutoRecordForm", "Potentially inaccessible text", ["?"], 505),
+        ("AutoRecordForm", "Potentially inaccessible element", ["?"], 505),
+        // The system "Record past dates too?" alert; the last two are iPad only.
+        ("PastDatesAlert", "Dynamic Type font sizes are partially unsupported", [
+            "Record past dates too?", "1 past date is not recorded: *", "?",
+        ], 505),
+        ("PastDatesAlert", "Potentially inaccessible text", ["?"], 505),
+        ("PastDatesAlert", "Potentially inaccessible element", ["?"], 505),
     ]
+
+    /// What the iPad ledger's cells read with the sample data: dates, then notes, then categories.
+    static let ledgerCellNames = [
+        "* ??? 20??",
+        "Birthday gift money", "Car insurance", "Coffee shop meeting", "Dinner with friends", "Doctor visit",
+        "Electricity bill", "Freelance project", "Gas station", "Gym membership", "Lunch at bistro",
+        "Monthly rent", "Monthly salary", "Morning coffee", "Netflix subscription", "New running shoes",
+        "Phone bill", "Sold old books", "Weekly groceries", "Movie tickets", "Vet visit for cat",
+        "Car Maintenance", "Clothing", "Coffee & Drinks", "Entertainment", "Freelance", "Gas", "Gift", "Groceries",
+        "Gym & Fitness", "Healthcare", "Other", "Pets", "Phone Bill", "Rent/Mortgage", "Restaurants", "Salary",
+        "Streaming Services", "Utilities",
+    ]
+
+    /// Add Transaction's category strip: a scroll view of chips, or at accessibility text sizes
+    /// a column of rows (#271). Found by identifier alone, so a scenario needn't know which.
+    func categoryStrip(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "categoryStrip").firstMatch
+    }
+
+    /// A short drag up the Add form, in the strip's column and the top half of the window, clear
+    /// of a keyboard that may be up.
+    /// `x` lets a caller that scrolls far pass the column it measured early: the strip leaves
+    /// the tree once it is far off screen.
+    func dragFormUp(_ app: XCUIApplication, x column: CGFloat? = nil) {
+        let height = app.windows.firstMatch.frame.height
+        let x = column ?? categoryStrip(app).frame.midX
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        // Slow and held at the end, so the scroll view doesn't fling past the row we want
+        // (a quick drag flew to the bottom of the form at AX-XXXL).
+        origin.withOffset(CGVector(dx: x, dy: height * 0.45))
+            .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: x, dy: height * 0.15)),
+                   withVelocity: .slow, thenHoldForDuration: 0.3)
+    }
+
+    /// Drags the open "Category" sheet to its large detent. In the medium detent the audit
+    /// reports about ten unnamed "Text clipped" findings on the sheet's cells (#271) that don't
+    /// appear at the large detent, where the same cells and text are drawn; measured, not
+    /// explained.
+    func expandCategorySheet(_ app: XCUIApplication) {
+        let bar = app.navigationBars["Category"]
+        bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02)))
+        _ = app.scrollViews["categoryPickerGrid"].waitForExistence(timeout: 2)
+    }
+
+    /// Brings the More chip on screen: swipes the strip sideways, or at accessibility sizes,
+    /// where the strip is a column of rows, drags the form up.
+    @MainActor
+    func scrollToMoreChip(_ app: XCUIApplication, _ more: XCUIElement) {
+        let strip = categoryStrip(app)
+        // Read once: the strip drops out of the tree when the form scrolls far past it.
+        let isScrollView = strip.elementType == .scrollView
+        let column = strip.frame.midX
+        // With a keyboard up, More must also sit clear of it and its bar (about 70 pt).
+        // And fully below the top bar: a row half under it is "hittable" but a tap misses.
+        func isClear() -> Bool {
+            let keyboard = app.keyboards.firstMatch
+            let bar = app.navigationBars.firstMatch
+            let top = bar.exists ? bar.frame.maxY : 0
+            return more.exists && more.isHittable && more.frame.minY > top
+                && (!keyboard.exists || more.frame.maxY < keyboard.frame.minY - 70)
+        }
+        scrollUntil(atMost: 12, drag: {
+            if isScrollView {
+                strip.swipeLeft()
+            } else {
+                dragFormUp(app, x: column)
+            }
+        }, isClear)
+    }
 
     /// The chip labels a scenario can meet. Mirrors the keys of `DefaultCategoryRefresh`
     /// (the UI test target can't import the app); exact names, so a new finding on any

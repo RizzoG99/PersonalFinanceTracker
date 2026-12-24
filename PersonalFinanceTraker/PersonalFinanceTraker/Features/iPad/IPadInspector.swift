@@ -16,6 +16,7 @@ struct IPadInspector: View {
     @Binding var showingAddItemView: Bool
     let pendingReceiptScan: ReceiptScan?
     let pendingTravelId: UUID?
+    let pendingDraft: TransactionDraft?
 
     var body: some View {
         NavigationStack {
@@ -28,7 +29,7 @@ struct IPadInspector: View {
     private var content: some View {
         if showingAddItemView {
             EditAddTransactionView(
-                draft: nil,
+                draft: pendingDraft,
                 repo: models.repo,
                 materializationService: models.materializationService,
                 initialReceiptScan: pendingReceiptScan,
@@ -52,7 +53,7 @@ struct IPadInspector: View {
                 models.compass.saveGoalEdits()
             }
         } else if let goal = models.compass.selectedGoal {
-            GoalDetailSheet(goal: goal, viewModel: models.compass) {
+            GoalDetailSheet(goal: goal, viewModel: models.compass, materializationService: models.materializationService) {
                 models.compass.selectedGoal = nil
                 models.compass.beginEditingGoal(goal)
             }

@@ -39,6 +39,8 @@ final class EditAddTransactionViewModel {
     var isRecurring: Bool = false
     var recurrenceFrequency: RecurrenceFrequency = .monthly
     var recurrenceInterval: Int = 1
+    /// Rule-edit mode's "record it for me" switch (#471); starts at the rule's own value.
+    var autoRecord: Bool = true
     /// When on, saving reopens a blank form in place instead of dismissing, so the
     /// user can log several in a row. Session-only, Add-mode only. Deliberately NOT
     /// touched by resetForm() — it must survive across the sequential saves.
@@ -435,13 +437,16 @@ final class EditAddTransactionViewModel {
     /// Used for "this and future" edits: keeps the rule's cadence (frequency/interval/startDate)
     /// untouched — v1's edit form never shows those fields, and changing startDate would shift
     /// every future occurrence date — and applies only the template fields visible in the form.
-    func buildRecurrenceRuleInput(preserving rule: RecurrenceRuleSnapshot) -> RecurrenceRuleInput? {
+    /// - Parameter autoRecord: nil keeps the rule's own value, so an edit never turns a
+    ///   planned-only rule into an automatic one (#471).
+    func buildRecurrenceRuleInput(preserving rule: RecurrenceRuleSnapshot, autoRecord: Bool? = nil) -> RecurrenceRuleInput? {
         guard let input = buildInput() else { return nil }
         return RecurrenceRuleInput(
             id: rule.id,
             frequency: rule.frequency,
             interval: rule.interval,
             startDate: rule.startDate,
+            autoRecord: autoRecord ?? rule.autoRecord,
             amount: input.amount,
             note: input.note,
             category: input.category,
@@ -469,14 +474,111 @@ final class EditAddTransactionViewModel {
         try await repo.materializeOccurrences(ruleId: ruleInput.id, inputs: [firstOccurrence], newCursor: ruleInput.startDate)
     }
 
-    /// Rule-edit mode's save (#152): applies the template fields only, via the same
-    /// `preserving:` builder the "this and future" transaction-edit path already uses. Cadence
-    /// and start date are never touched here — TransactionFormView shows them read-only in this
-    /// mode, and no materialization/regeneration follows: the next materialize pass reads the
-    /// rule fresh and applies the new template to occurrences it hasn't generated yet.
-    func saveRuleEdits() async throws {
-        guard let editingRule, let ruleInput = buildRecurrenceRuleInput(preserving: editingRule) else { return }
+    /// Rule-edit mode's switch is only for a live rule that takes money out (expense or
+    /// transfer): income has no missed-payment handling, and a stopped rule records nothing.
+    var showsAutoRecordSwitch: Bool {
+        guard let editingRule else { return false }
+        return editingRule.amount < 0 && editingRule.isActive(asOf: Calendar.current.startOfDay(for: .now))
+    }
+
+    /// The body of "record past dates too?": how many dates and which, so the user can see
+    /// whether one was already paid by hand. A long list is cut short.
+    static func pastDatesMessage(_ dates: [Date], locale: Locale = .current) -> String {
+        let limit = 4
+        // One per line: a formatted date can contain a comma of its own.
+        let list = dates.prefix(limit)
+            .map { $0.formatted(.dateTime.day().month(.abbreviated).year().locale(locale)) }
+            .joined(separator: "\n")
+        if dates.count > limit {
+            return String(localized: "\(dates.count) past dates are not recorded. The first ones:\n\(list)")
+        }
+        return String(localized: "\(dates.count) past dates are not recorded:\n\(list)")
+    }
+
+    /// The switch is turning a planned-only rule into an automatic one.
+    private var turnsOnAutoRecord: Bool { editingRule?.autoRecord == false && autoRecord }
+
+    /// Due dates before today that switching to automatic could still record (#471). Non-empty
+    /// means: ask "record past dates too?" before saving. Empty when the switch isn't being turned
+    /// on, and for a stopped rule, which records nothing. An occurrence due today isn't past.
+    ///
+    /// Runs the materialization pass first, while the rule is still planned-only, so payments
+    /// already made move its cursor and are never recorded a second time.
+    func unrecordedPastDates(
+        materializationService: RecurrenceMaterializationService,
+        today: Date = .now,
+        calendar: Calendar = .current
+    ) async throws -> [Date] {
+        guard let editingRule, turnsOnAutoRecord else { return [] }
+        _ = try await materializationService.materialize(using: repo, today: today, calendar: calendar)
+        let startOfToday = calendar.startOfDay(for: today)
+        guard let rule = try await repo.fetchRecurrenceRule(id: editingRule.id),
+              rule.isActive(asOf: startOfToday) else { return [] }
+        return RecurrenceOccurrenceCalculator.occurrenceDates(
+            frequency: rule.frequency,
+            interval: rule.interval,
+            startDate: rule.startDate,
+            ruleEndDate: rule.endDate,
+            since: rule.lastMaterializedDate,
+            through: startOfToday.addingTimeInterval(-1),
+            calendar: calendar
+        )
+    }
+
+    /// Rule-edit mode's save (#152): applies the template fields and the auto-record switch, via
+    /// the same `preserving:` builder the "this and future" transaction-edit path already uses.
+    /// Cadence and start date are never touched here — TransactionFormView shows them read-only in
+    /// this mode. Only turning the switch on records anything right away (#471); otherwise the next
+    /// materialize pass applies the new template to occurrences it hasn't generated yet.
+    /// - Parameter recordPastDates: the answer to "record past dates too?". `false` skips them
+    ///   and starts from the next one. Irrelevant when `unrecordedPastDates` is empty.
+    func saveRuleEdits(
+        materializationService: RecurrenceMaterializationService,
+        recordPastDates: Bool = false,
+        today: Date = .now,
+        calendar: Calendar = .current
+    ) async throws {
+        guard let editingRule, buildInput() != nil else { return }
+        let pastDates = try await unrecordedPastDates(materializationService: materializationService, today: today, calendar: calendar)
+        // The pass may just have taken a variable bill's latest paid amount: don't write the
+        // stale one back over it unless the user typed a new one.
+        if turnsOnAutoRecord, amount == abs(Double(truncating: editingRule.amount as NSDecimalNumber)),
+           let paid = try await repo.fetchRecurrenceRule(id: editingRule.id) {
+            amount = abs(Double(truncating: paid.amount as NSDecimalNumber))
+        }
+        guard let ruleInput = buildRecurrenceRuleInput(preserving: editingRule, autoRecord: autoRecord) else { return }
+        // Skip before switching: while the rule is still planned-only, no pass can record them.
+        if !recordPastDates, let lastSkipped = pastDates.last {
+            try await repo.advanceRecurrenceRule(id: editingRule.id, cursor: lastSkipped, amount: nil)
+        }
         try await repo.updateRecurrenceRule(id: editingRule.id, with: ruleInput)
+        if turnsOnAutoRecord {
+            _ = try await materializationService.materialize(using: repo, today: today, calendar: calendar)
+        }
+    }
+
+    /// "This and future" save of a recurring row: the rule takes the new template, and a live
+    /// automatic rule then replaces the rows from this one on. A planned-only or stopped rule
+    /// regenerates nothing, so deleting them would lose them (#471): only the edited row changes.
+    func saveThisAndFuture(
+        _ input: TransactionInput,
+        ruleId: UUID,
+        materializationService: RecurrenceMaterializationService
+    ) async throws {
+        guard let existing = editingItem,
+              let rule = try await repo.fetchRecurrenceRule(id: ruleId),
+              let ruleInput = buildRecurrenceRuleInput(preserving: rule) else { return }
+        try await repo.updateRecurrenceRule(id: ruleId, with: ruleInput)
+        guard rule.autoRecord, rule.isActive(asOf: Calendar.current.startOfDay(for: .now)) else {
+            try await repo.update(id: existing.id, with: input)
+            return
+        }
+        try await repo.deleteOccurrences(recurrenceRuleId: ruleId, from: existing.timestamp)
+        // deleteOccurrences just removed the row being edited (its timestamp >= cutoff) along
+        // with any later ones. Re-materialize immediately — dismissing the sheet is neither a
+        // launch nor a foreground transition, so without this call the edited transaction would
+        // stay missing from Activity until the user backgrounds/relaunches the app.
+        _ = try await materializationService.materialize(using: repo)
     }
 
     func saveTransaction() {
@@ -512,6 +614,7 @@ final class EditAddTransactionViewModel {
         isRecurring = true
         recurrenceFrequency = rule.frequency
         recurrenceInterval = rule.interval
+        autoRecord = rule.autoRecord
         // selectedCategory set in setTransactionViewModel() after categories load
     }
 
