@@ -51,6 +51,7 @@ final class RecurringDeleteScenarioTests: ScenarioTestCase {
 
     @MainActor
     func testS3_deletedRuleStaysGoneAndKeepsHistory() throws {
+        try skipInDark()
         let app = launchApp(["-seedRecurringRules", "2"])
         openRecurring(app)
         let ruleA = row(app, "Rule A")
@@ -76,6 +77,7 @@ final class RecurringDeleteScenarioTests: ScenarioTestCase {
 
     @MainActor
     func testS4_remainingRuleStillOpensEdit() throws {
+        try skipInDark()
         let app = launchApp(["-seedRecurringRules", "2"])
         openRecurring(app)
         let ruleA = row(app, "Rule A")
@@ -101,11 +103,9 @@ final class RecurringDeleteScenarioTests: ScenarioTestCase {
     /// rule's row exists only once scrolled to.
     @MainActor
     private func scrollUntilHittable(_ app: XCUIApplication, _ rows: XCUIElement...) {
-        for _ in 0..<5 {
-            if rows.allSatisfy({ $0.waitForExistence(timeout: 2) && $0.isHittable }) { return }
-            app.swipeUp()
-        }
-        XCTFail("\(rows) never became hittable")
+        _ = rows.first?.waitForExistence(timeout: 2)
+        XCTAssertTrue(scrollUntil(atMost: 5, drag: { app.swipeUp() }) { rows.allSatisfy { $0.exists && $0.isHittable } },
+                      "\(rows) never became hittable")
     }
 
     @MainActor

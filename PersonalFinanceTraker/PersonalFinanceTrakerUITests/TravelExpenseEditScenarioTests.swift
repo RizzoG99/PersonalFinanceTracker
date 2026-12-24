@@ -27,8 +27,8 @@ final class TravelExpenseEditScenarioTests: TravelScenarioSteps {
         // Last: at accessibility sizes the category rows push Name below the fold, where the
         // form has not drawn it yet, so reaching it scrolls the amount away.
         let name = app.textFields.matching(NSPredicate(format: "value == 'Hotel'")).firstMatch
-        for _ in 0..<12 where !name.exists { dragFormUp(app) }
-        XCTAssertTrue(name.exists, "the editor is not the Hotel expense's")
+        XCTAssertTrue(scrollUntil(atMost: 12, drag: { dragFormUp(app) }) { name.exists },
+                      "the editor is not the Hotel expense's")
     }
 
     @MainActor
@@ -48,6 +48,7 @@ final class TravelExpenseEditScenarioTests: TravelScenarioSteps {
 
     @MainActor
     func testS3_cancelChangesNothing() throws {
+        try skipInDark()
         let (app, trip) = launchWithTrip("Trip S3")
         openExpense(app)
         // With an edit pending, so Cancel has something to throw away.
@@ -63,6 +64,7 @@ final class TravelExpenseEditScenarioTests: TravelScenarioSteps {
 
     @MainActor
     func testS4_activityTripRow() throws {
+        try skipInDark()
         let (app, trip) = launchWithTrip("Trip S4")
         hittable(app.navigationBars[trip].buttons.matching(label("Done"))).tap()
         hittable(app.navigationBars["Travels"].buttons.matching(label("Close"))).tap()
@@ -91,6 +93,7 @@ final class TravelExpenseEditScenarioTests: TravelScenarioSteps {
 
     @MainActor
     func testS5_deleteRemovesFromTrip() throws {
+        try skipInDark()
         let (app, trip) = launchWithTrip("Trip S5")
         openExpense(app)
         app.navigationBars["Edit"].buttons["Delete"].tap()

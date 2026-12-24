@@ -233,18 +233,19 @@ case "${1:-}" in
     # Only one of the two devices is booted at a time, and each stays up across its own
     # passes (#278): iPad passes that started on a cold, just-shut-down simulator kept
     # timing out on their first UI query, both attempts, while the warm iPhone never did.
+    # A single-device run (PFT_SCENARIO_PASSES while iterating) leaves its device booted: the
+    # first launch after a cold boot loses about two minutes to XCUITest waiting for idle.
     status=0
-    prev=""
     for pass in $passes; do
       IFS=: read -r device appearance size <<<"$pass"
-      udid=$iphone; [ "$device" = ipad ] && udid=$ipad
+      udid=$iphone; other=$ipad
+      [ "$device" = ipad ] && { udid=$ipad; other=$iphone; }
       variant=$appearance; [ "$size" != large ] && variant="$appearance-axxxl"
       name="$device-$variant"
       echo "xcb: scenarios $name..." >&2
       # Never a caller's PFT_SIM_UDID device: it isn't ours to shut down.
-      [ -n "$prev" ] && [ "$prev" != "$udid" ] && [ "$prev" != "${PFT_SIM_UDID:-}" ] \
-        && { xcrun simctl shutdown "$prev" 2>/dev/null || true; }
-      prev=$udid
+      [ "$other" != "${PFT_SIM_UDID:-}" ] \
+        && { xcrun simctl shutdown "$other" 2>/dev/null || true; }
       xcrun simctl boot "$udid" 2>/dev/null || true
       xcrun simctl bootstatus "$udid" >/dev/null 2>&1 || true
       xcrun simctl ui "$udid" appearance "$appearance"
@@ -269,7 +270,7 @@ case "${1:-}" in
           --output-path "$out/$name-attachments" >/dev/null 2>&1 || true
       fi
     done
-    xcrun simctl shutdown "$ipad" 2>/dev/null || true
+    case "$passes" in *iphone*) xcrun simctl shutdown "$ipad" 2>/dev/null || true ;; esac
 
     # Condensed summary. A pass that ran zero tests, or left no result bundle, is a
     # failure: xcodebuild can exit 0 without running anything (wrong filter, crash).
@@ -304,9 +305,11 @@ for name in sorted(n[:-9] for n in os.listdir(out) if n.endswith(".xcresult")):
     flaky += [{"pass": name, "test": t, "failure": f} for t, f in flaky_tests(tree.get("testNodes", []))]
     total = s.get("totalTestCount", 0)
     failed = s.get("failedTests", 0)
-    # passed > 0, not total > 0: a skipped scenario (env not forwarded) still counts in total.
+    # Every test accounted for. A pass may skip them all (`skipInDark`, iPad-only classes); a
+    # run that passed nothing in any pass fails below, as when the env isn't forwarded.
     # An unreadable test tree fails the pass: its flaky tests would otherwise go unreported.
-    ok = ok and s.get("passedTests", 0) > 0 and failed == 0 and "testNodes" in tree
+    ok = ok and total > 0 and failed == 0 and "testNodes" in tree \
+        and s.get("passedTests", 0) + s.get("skippedTests", 0) == total
     passes.append({
         "pass": name, "total": total, "passed": s.get("passedTests", 0),
         "failed": failed, "skipped": s.get("skippedTests", 0),
@@ -329,7 +332,7 @@ for name in sorted(n[:-9] for n in os.listdir(out) if n.endswith(".xcresult")):
                         continue
                     readable = f"{name}-{readable}"
                 shutil.copy(f"{att}/{a['exportedFileName']}", f"{out}/shots/{readable}")
-ok = ok and len(passes) == int(os.environ["EXPECTED"])
+ok = ok and len(passes) == int(os.environ["EXPECTED"]) and any(p["passed"] for p in passes)
 shots = sorted(os.listdir(f"{out}/shots"))
 print(json.dumps({"result": "Passed" if ok else "Failed", "flaky": flaky, "passes": passes,
                   "shotsDir": f"{out}/shots", "shots": shots}, indent=2))
@@ -566,6 +569,7 @@ if bad:
     echo "usage: scripts/xcb {build|test|scenarios|shots-diff|analyze|archive|export|release-notes|assign-testers|release|clean-sims|delete-sim|which-sim} [extra xcodebuild args]" >&2
     echo "  scripts/xcb test -only-testing:PersonalFinanceTrakerTests/SearchTests" >&2
     echo "  scripts/xcb scenarios [UITestClass]      # iPhone+iPad, light/dark/large text; no class = all *ScenarioTests" >&2
+    echo "  PFT_SCENARIO_PASSES=iphone:light:large scripts/xcb scenarios <Class>/<testMethod>   # one pass, one test, while iterating" >&2
     echo "  scripts/xcb shots-diff [baseline-dir]    # screenshots changed since the last accepted review" >&2
     echo "  scripts/xcb shots-diff --accept          # after reviewing, make the current screenshots the baseline" >&2
     echo "  PFT_SIM_UDID=<udid> scripts/xcb test    # target a specific simulator" >&2

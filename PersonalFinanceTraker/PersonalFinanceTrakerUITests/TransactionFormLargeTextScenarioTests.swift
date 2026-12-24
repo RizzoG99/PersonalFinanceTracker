@@ -7,7 +7,7 @@
 //  categories are full-width rows (strip and More sheet); the top bar holds a short title and
 //  an icon-only Cancel. The trip footer and the Date / "Choose which one" rows come out clean
 //  of the audit through the other scenario classes that open them, with their entries removed.
-//  Each test forces its own text size, so every pass checks the size its scenario names.
+//  S1–S4 force their own text size, so they skip the large-text pass; S5 runs at each pass's size.
 //
 
 import XCTest
@@ -21,6 +21,7 @@ final class TransactionFormLargeTextScenarioTests: ScenarioTestCase {
 
     @MainActor
     func testS1_amountScalesAndIsAnnounced() throws {
+        try skipInLargeText()
         let app = launchApp(Self.accessibilitySize)
         openAdd(app)
         let amount = amountField(app)
@@ -45,6 +46,7 @@ final class TransactionFormLargeTextScenarioTests: ScenarioTestCase {
 
     @MainActor
     func testS2_categoriesStayAStripAtDefaultSize() throws {
+        try skipInLargeText()
         let app = launchApp(Self.defaultSize)
         openAdd(app)
         let (first, second) = try firstTwoChips(app)
@@ -58,6 +60,7 @@ final class TransactionFormLargeTextScenarioTests: ScenarioTestCase {
 
     @MainActor
     func testS3_categoriesAreRowsAtAccessibilitySize() throws {
+        try skipInLargeText()
         let app = launchApp(Self.accessibilitySize)
         openAdd(app)
         let (first, second) = try firstTwoChips(app)
@@ -71,6 +74,7 @@ final class TransactionFormLargeTextScenarioTests: ScenarioTestCase {
 
     @MainActor
     func testS4_moreSheetIsOneColumnAtAccessibilitySize() throws {
+        try skipInLargeText()
         let app = launchApp(Self.accessibilitySize)
         openAdd(app)
         let more = categoryStrip(app).buttons.matching(NSPredicate(format: "label CONTAINS 'More'")).firstMatch
@@ -126,15 +130,9 @@ final class TransactionFormLargeTextScenarioTests: ScenarioTestCase {
         let labels = strip.buttons.allElementsBoundByIndex.map(\.label).filter { $0 != "More" }
         let first = strip.buttons[try XCTUnwrap(labels.first, "no category button")]
         let second = strip.buttons[try XCTUnwrap(labels.dropFirst().first, "only one category button")]
-        for _ in 0..<8 where !first.isHittable {
-            scrollForm(app)
-        }
-        XCTAssertTrue(first.isHittable, "the first category never scrolled into view")
+        XCTAssertTrue(scrollUntil(atMost: 8, drag: { dragFormUp(app) }) { first.exists && first.isHittable },
+                      "the first category never scrolled into view")
         return (first, second)
-    }
-
-    private func scrollForm(_ app: XCUIApplication) {
-        dragFormUp(app)
     }
 
     /// The amount focuses itself on open; the keyboard would cover the rows under audit.

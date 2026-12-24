@@ -18,7 +18,11 @@ The mechanics are in `PersonalFinanceTraker/PersonalFinanceTrakerUITests/Scenari
 - Act on the element the scenario names, found by its label, never by its position in a list. #366's S1 deleted "the lower row", so it passed whatever order the rules came in.
 - **Reproducible**: two runs on unchanged code take the same screenshots, so `scripts/xcb shots-diff` shows only what a change moved.
   - Scroll with `scrollUp(_:)`, never `swipeUp()`, which travels a different distance each time.
+  - Never write your own scroll loop: use `scrollUntil(drag:_:)`, which stops at the end of the content. Its condition reads `exists && isHittable`, not `waitForExistence`, which costs a second per turn.
   - Give every row a test seeds a distinct timestamp. Rows with equal timestamps come back in no fixed order (#366).
+- **Skip passes that repeat another one**, on the test's first line:
+  - `try skipInDark()` for behaviour or geometry (focus, navigation, saving, tap targets), where dark mode can't change the outcome. Not for colours, and not when it is the only scenario showing a screen in dark.
+  - `try skipInLargeText()` for a test that forces its own text size.
 
 ## Gotchas found so far
 
@@ -39,7 +43,7 @@ The mechanics are in `PersonalFinanceTraker/PersonalFinanceTrakerUITests/Scenari
 
 ## Reading results
 
-- `scripts/xcb scenarios <Class>` prints a JSON summary. A run is good only when `result` is `Passed` and every pass has `passed == total`.
+- `scripts/xcb scenarios <Class>` prints a JSON summary. A run is good only when `result` is `Passed` and every pass has `passed + skipped == total`. Check that `skipped` counts only skips you meant.
 - A failed test is retried once (#278). A test that passes on the retry counts as passed, but the summary lists it under `flaky` with its pass and its first failure. Read `flaky` on every run:
   - An entry for one of the task's own scenarios means the scenario is not green yet. Treat it as a failure.
   - An entry for an unrelated test goes under the PR's Limitations. If the same test is flaky in 2 of 3 runs, it gets its own issue.

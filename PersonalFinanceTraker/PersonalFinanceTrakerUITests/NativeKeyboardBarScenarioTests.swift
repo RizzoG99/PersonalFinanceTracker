@@ -13,6 +13,7 @@ final class NativeKeyboardBarScenarioTests: ScenarioTestCase {
     /// #468: focusing the what-if field used to add a blank band inside the card.
     @MainActor
     func testS1_focusKeepsCardHeight() throws {
+        try skipInDark()
         let app = openWhatIf()
         let gap = gapBelowField(app)
         focusWhatIf(app)
@@ -39,6 +40,7 @@ final class NativeKeyboardBarScenarioTests: ScenarioTestCase {
 
     @MainActor
     func testS3_doneLeavesNoSpace() throws {
+        try skipInDark()
         let app = openWhatIf()
         let gap = gapBelowField(app)
         focusWhatIf(app)
@@ -55,6 +57,7 @@ final class NativeKeyboardBarScenarioTests: ScenarioTestCase {
 
     @MainActor
     func testS4_loneDoneSitsTrailing() throws {
+        try skipInDark()
         let app = openWhatIf()
         focusWhatIf(app)
         XCTAssertEqual(app.buttons.matching(identifier: "keyboardDone").count, 1, "expected one Done")
@@ -93,13 +96,12 @@ final class NativeKeyboardBarScenarioTests: ScenarioTestCase {
     /// Each part launches on its own, so none depends on where the previous one left the screen.
     @MainActor
     func testS6_lowFieldsStayAboveBar() throws {
+        try skipInDark()
         var app = launch()
         openAddFocused(app)
         let name = app.textFields["Name (optional)"]
         // At accessibility sizes the categories are a column of rows, so Name starts far below.
-        for _ in 0..<12 where !name.exists {
-            dragFormUp(app)
-        }
+        scrollUntil(atMost: 12, drag: { dragFormUp(app) }) { name.exists }
         name.tap()
         XCTAssertTrue(waitForFocus(name), "Name did not take focus")
         assertVisible(name, app)
@@ -145,6 +147,7 @@ final class NativeKeyboardBarScenarioTests: ScenarioTestCase {
 
     @MainActor
     func testS7_landscapeNothingClipped() throws {
+        try skipInDark()
         if UIDevice.current.userInterfaceIdiom == .pad { throw XCTSkip("iPhone landscape only") }
         var app = launch()
         XCUIDevice.shared.orientation = .landscapeLeft
@@ -175,6 +178,7 @@ final class NativeKeyboardBarScenarioTests: ScenarioTestCase {
     /// extras are still icons in the bar, with Done in it too.
     @MainActor
     func testS8_barGroupsEvenlySpaced() throws {
+        try skipInDark()
         let app = launch()
         openAddFocused(app)
         let extras = ["Keep adding", "Repeat", "Math operation"].map { app.buttons[$0].firstMatch }
@@ -282,9 +286,7 @@ final class NativeKeyboardBarScenarioTests: ScenarioTestCase {
     @MainActor
     private func reveal(_ element: XCUIElement, in scrollView: XCUIElement) {
         _ = element.waitForExistence(timeout: 5)
-        for _ in 0..<25 where !element.isHittable {
-            scrollUp(scrollView)
-        }
+        scrollUntil(atMost: 25, drag: { scrollUp(scrollView) }) { element.exists && element.isHittable }
     }
 
     /// From the field to the card under Safe to Spend: it grows with any blank space inside the

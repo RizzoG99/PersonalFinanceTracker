@@ -60,10 +60,9 @@ final class HiddenSuggestionsScenarioTests: ScenarioTestCase {
         if !isPad { app.buttons["Close"].tap() }
         let restored = card(app, title)
         // Plan stays scrolled down to "See all" (AX sizes), and the card is at the top.
-        for _ in 0..<6 where !(restored.waitForExistence(timeout: 2) && restored.isHittable) {
-            app.swipeDown()
-        }
-        XCTAssertTrue(restored.isHittable, "\(title)'s card didn't come back")
+        _ = restored.waitForExistence(timeout: 2)
+        XCTAssertTrue(scrollUntil(atMost: 6, drag: { app.swipeDown() }) { restored.exists && restored.isHittable },
+                      "\(title)'s card didn't come back")
         shoot(app, "S2")
         try auditAccessibility(app, "S2", screens: isPad ? "Recurring" : "Plan")
     }
@@ -73,9 +72,9 @@ final class HiddenSuggestionsScenarioTests: ScenarioTestCase {
         let app = launchApp(seed)
         openRecurring(app)
         scrollUntilHittable(app, ruleRow(app, "Palestra"))
-        for _ in 0..<3 { app.swipeUp() }
-
-        XCTAssertFalse(hiddenRow(app).waitForExistence(timeout: 2), "a hidden-suggestions row with nothing hidden")
+        // To the end of the list, where the row would be.
+        XCTAssertFalse(scrollUntil(atMost: 10, drag: { app.swipeUp() }) { hiddenRow(app).exists },
+                       "a hidden-suggestions row with nothing hidden")
         shoot(app, "S3")
         try auditAccessibility(app, "S3", screens: "Recurring")
     }
@@ -95,6 +94,7 @@ final class HiddenSuggestionsScenarioTests: ScenarioTestCase {
 
     @MainActor
     func testS5_hideAmountsBlursTheList() throws {
+        try skipInDark()
         let app = launchApp(seed)
         let title = dismissFirstSuggestion(app)
         if isPad {
@@ -118,6 +118,7 @@ final class HiddenSuggestionsScenarioTests: ScenarioTestCase {
 
     @MainActor
     func testS6_undoLeavesNothingHidden() throws {
+        try skipInDark()
         let app = launchApp(seed)
         cardsHost(app)
         let notFixed = revealNotFixed(app)
@@ -130,7 +131,7 @@ final class HiddenSuggestionsScenarioTests: ScenarioTestCase {
         XCTAssertTrue(card(app, title).waitForExistence(timeout: 10), "Undo didn't bring \(title) back")
         closeReviewSheet(app)
         openRecurring(app)
-        for _ in 0..<3 { app.swipeUp() }
+        scrollUntil(atMost: 10, drag: { app.swipeUp() }) { hiddenRow(app).exists }
         // Longer than the 5 s toast: an undone answer must never be written late.
         XCTAssertFalse(hiddenRow(app).waitForExistence(timeout: 6), "the undone suggestion was hidden anyway")
         shoot(app, "S6")
@@ -244,10 +245,8 @@ final class HiddenSuggestionsScenarioTests: ScenarioTestCase {
     /// At the largest text sizes cards and stat tiles fill the first screen, and lists are lazy.
     @MainActor
     private func scrollUntilHittable(_ app: XCUIApplication, _ element: XCUIElement) {
-        for _ in 0..<6 {
-            if element.waitForExistence(timeout: 2) && element.isHittable { return }
-            app.swipeUp()
-        }
-        XCTFail("\(element) never became hittable")
+        _ = element.waitForExistence(timeout: 2)
+        XCTAssertTrue(scrollUntil(atMost: 6, drag: { app.swipeUp() }) { element.exists && element.isHittable },
+                      "\(element) never became hittable")
     }
 }

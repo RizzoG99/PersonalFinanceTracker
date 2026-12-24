@@ -4,8 +4,8 @@
 //
 //  #219: at accessibility text sizes the Financial Pulse quick-log buttons show their full
 //  amount (stacked under the label), and the iPad sidebar rows scale and aren't clipped.
-//  The text size is forced per test with a launch argument, so every pass checks the size
-//  its scenario names; the pass still decides light or dark.
+//  The text size is forced per test with a launch argument, so each test checks the size its
+//  scenario names and skips the large-text pass; the pass still decides light or dark.
 //
 
 import XCTest
@@ -20,6 +20,7 @@ final class DynamicTypeScenarioTests: ScenarioTestCase {
 
     @MainActor
     func testS1_quickLogAmountsFitAtAccessibilitySize() throws {
+        try skipInLargeText()
         let app = launchApp(["-seedPendingCheckIn"] + Self.accessibilitySize)
         if isPad {
             // Sidebar hidden: its known AX findings (#400) are exempt in every audit while it shows,
@@ -44,6 +45,7 @@ final class DynamicTypeScenarioTests: ScenarioTestCase {
 
     @MainActor
     func testS2_quickLogStaysOneRowAtDefaultSize() throws {
+        try skipInLargeText()
         let app = launchApp(["-seedPendingCheckIn"] + Self.defaultSize)
         var frames: [(name: String, label: CGRect, amount: CGRect, button: CGRect)] = []
         for (label, amount) in Self.habits {
@@ -106,10 +108,9 @@ final class DynamicTypeScenarioTests: ScenarioTestCase {
         XCTAssertTrue(button.waitForExistence(timeout: 60), "Financial Pulse isn't pending with quick templates")
         let scrollView = app.scrollViews.containing(predicate).firstMatch
         let window = app.windows.firstMatch.frame.insetBy(dx: 0, dy: 40)
-        for _ in 0..<30 where !(button.isHittable && window.contains(button.frame)) {
-            scrollUp(scrollView)
-        }
-        XCTAssertTrue(window.contains(button.frame), "'\(label)' never came fully on screen")
+        XCTAssertTrue(scrollUntil(drag: { scrollUp(scrollView) }) {
+            button.exists && button.isHittable && window.contains(button.frame)
+        }, "'\(label)' never came fully on screen")
         let labelText = button.staticTexts[label].firstMatch
         let amountText = button.staticTexts[amount].firstMatch
         XCTAssertTrue(labelText.waitForExistence(timeout: 5), "'\(label)' has no label text")

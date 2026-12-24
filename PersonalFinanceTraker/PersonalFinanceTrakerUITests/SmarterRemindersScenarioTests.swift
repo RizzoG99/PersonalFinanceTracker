@@ -44,6 +44,7 @@ final class SmarterRemindersScenarioTests: ScenarioTestCase {
     /// tests (see the header); here the dismissal must survive leaving and returning to the app.
     @MainActor
     func testS2_dismissedBannerStaysGone() throws {
+        try skipInDark()
         let app = launchApp(denied)
         revealOnHome(app, app.staticTexts.matching(bannerText).firstMatch)
         let dismiss = app.buttons["Dismiss notifications banner"]
@@ -103,6 +104,7 @@ final class SmarterRemindersScenarioTests: ScenarioTestCase {
     /// the form dated to the other day.
     @MainActor
     func testS7_noSpendingCountsAndAddOpensTheDay() throws {
+        try skipInDark()
         let app = launchApp(["-seedCatchUpDays"])
         let noSpending = revealOnHome(app, app.buttons.matching(identifier: "catchUpNoSpend").firstMatch)
         noSpending.tap()
@@ -133,7 +135,9 @@ final class SmarterRemindersScenarioTests: ScenarioTestCase {
         let dated = app.descendants(matching: .any).matching(
             NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", expected, expected)
         ).firstMatch
-        XCTAssertTrue(dated.waitForExistence(timeout: 10), "the add form isn't dated \(expected)")
+        // At large text sizes the categories push the Date row off screen, and the form is lazy.
+        _ = dated.waitForExistence(timeout: 2)
+        XCTAssertTrue(scrollUntil(drag: { dragFormUp(app) }) { dated.exists }, "the add form isn't dated \(expected)")
         shoot(app, "S7-add")
     }
 
@@ -141,6 +145,7 @@ final class SmarterRemindersScenarioTests: ScenarioTestCase {
     /// none either: `ReminderSchedulerTests` checks it.)
     @MainActor
     func testS8_catchUpShowsNoAmountsWhenHidden() throws {
+        try skipInDark()
         let app = launchApp(["-seedCatchUpDays"])
         let hide = app.buttons["Hide amounts"].firstMatch
         XCTAssertTrue(hide.waitForExistence(timeout: 10), "no Hide amounts button")
@@ -171,9 +176,10 @@ final class SmarterRemindersScenarioTests: ScenarioTestCase {
         XCTAssertTrue(home.waitForExistence(timeout: 30), "Home never appeared")
         let bottomLimit = isPad ? CGFloat.infinity : app.tabBars.firstMatch.frame.minY
         func isReady() -> Bool {
-            element.waitForExistence(timeout: 2) && element.isHittable && element.frame.midY + 8 < bottomLimit
+            element.exists && element.isHittable && element.frame.midY + 8 < bottomLimit
         }
-        for _ in 0..<20 where !isReady() {
+        _ = element.waitForExistence(timeout: 2)
+        XCTAssertTrue(scrollUntil(atMost: 20, drag: {
             // Back up when the element is above the viewport: at large text sizes the first
             // reveal can scroll past what the next step needs.
             if element.exists && element.frame.midY < home.frame.midY - 40 {
@@ -183,8 +189,7 @@ final class SmarterRemindersScenarioTests: ScenarioTestCase {
             } else {
                 scrollUp(home)
             }
-        }
-        XCTAssertTrue(isReady(), "\(element) never came clear of the tab bar")
+        }, isReady), "\(element) never came clear of the tab bar")
         return element
     }
 
@@ -210,12 +215,12 @@ final class SmarterRemindersScenarioTests: ScenarioTestCase {
         let origin = app.coordinate(withNormalizedOffset: .zero)
         let start = origin.withOffset(CGVector(dx: frame.midX, dy: frame.minY + frame.height * 0.75))
         let end = origin.withOffset(CGVector(dx: frame.midX, dy: frame.minY + frame.height * 0.25))
-        for _ in 0..<30 {
-            // Clear of the bottom edge too: a row half under it is hittable but a tap can miss.
-            if element.waitForExistence(timeout: 1) && element.isHittable
-                && element.frame.maxY < app.windows.firstMatch.frame.maxY - 120 { return }
+        XCTAssertTrue(scrollUntil(drag: {
             start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
-        }
-        XCTFail("\(element) never became visible in Settings")
+        }) {
+            // Clear of the bottom edge too: a row half under it is hittable but a tap can miss.
+            element.exists && element.isHittable
+                && element.frame.maxY < app.windows.firstMatch.frame.maxY - 120
+        }, "\(element) never became visible in Settings")
     }
 }

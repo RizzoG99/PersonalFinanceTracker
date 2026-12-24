@@ -94,6 +94,55 @@ class ScenarioTestCase: XCTestCase {
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
     }
 
+    /// Repeats `drag` until `isReady`, at most `turns` times, and gives up as soon as two drags
+    /// in a row move nothing: that is the end of the content. Two, because a single drag can be
+    /// lost while a sheet or the sidebar is still moving. Returns whether `isReady` came true.
+    ///
+    /// Keep `isReady` to immediate reads (`exists && isHittable`): it runs after every drag, and
+    /// `waitForExistence` costs a second even when the element is there. Wait for a slow screen
+    /// once, before calling this.
+    @MainActor
+    @discardableResult
+    func scrollUntil(atMost turns: Int = 30, drag: () -> Void, _ isReady: () -> Bool) -> Bool {
+        if isReady() { return true }
+        var before = layout()
+        var stuck = 0
+        for _ in 0..<turns {
+            drag()
+            if isReady() { return true }
+            let after = layout()
+            stuck = after != nil && after == before ? stuck + 1 : 0
+            if stuck == 2 { break }
+            before = after
+        }
+        // Content that arrives late, without any scrolling.
+        let deadline = Date.now.addingTimeInterval(2)
+        while Date.now < deadline {
+            Thread.sleep(forTimeInterval: 0.2)
+            if isReady() { return true }
+        }
+        return false
+    }
+
+    /// Every element's frame, label and value in one round trip. Not a screenshot: the clock, a
+    /// blinking cursor or a fading scroll bar would make a still screen look like it moved.
+    @MainActor
+    private func layout() -> NSDictionary? {
+        (try? XCUIApplication().snapshot())?.dictionaryRepresentation as NSDictionary?
+    }
+
+    /// For a scenario about behaviour or geometry, where dark mode can't change the outcome: it
+    /// runs in the light passes only. Not for one that checks colours or audits a screen no other
+    /// scenario shows in dark.
+    func skipInDark() throws {
+        try XCTSkipIf(variant.hasPrefix("dark"), "Same outcome in dark: runs in the light passes")
+    }
+
+    /// For a scenario that forces its own text size: the large-text pass would repeat the light one.
+    func skipInLargeText() throws {
+        try XCTSkipIf(variant.hasSuffix("axxxl"), "Forces its own text size: runs in the default-size passes")
+    }
+
     /// The screen once two captures in a row match, so scroll momentum or a fading sidebar
     /// doesn't reach the picture or the audit that follows it. A blinking cursor can keep it
     /// from settling; it then returns the latest capture after the time limit.
@@ -335,6 +384,7 @@ class ScenarioTestCase: XCTestCase {
 
     /// Brings the More chip on screen: swipes the strip sideways, or at accessibility sizes,
     /// where the strip is a column of rows, drags the form up.
+    @MainActor
     func scrollToMoreChip(_ app: XCUIApplication, _ more: XCUIElement) {
         let strip = categoryStrip(app)
         // Read once: the strip drops out of the tree when the form scrolls far past it.
@@ -346,16 +396,16 @@ class ScenarioTestCase: XCTestCase {
             let keyboard = app.keyboards.firstMatch
             let bar = app.navigationBars.firstMatch
             let top = bar.exists ? bar.frame.maxY : 0
-            return more.isHittable && more.frame.minY > top
+            return more.exists && more.isHittable && more.frame.minY > top
                 && (!keyboard.exists || more.frame.maxY < keyboard.frame.minY - 70)
         }
-        for _ in 0..<12 where !isClear() {
+        scrollUntil(atMost: 12, drag: {
             if isScrollView {
                 strip.swipeLeft()
             } else {
                 dragFormUp(app, x: column)
             }
-        }
+        }, isClear)
     }
 
     /// The chip labels a scenario can meet. Mirrors the keys of `DefaultCategoryRefresh`

@@ -18,6 +18,7 @@ final class KeyboardBarScenarioTests: ScenarioTestCase {
     /// saw the app stop idling after a few inspector open/cancel cycles, costing 60 s per tap.
     @MainActor
     func testS1_barShowsWhenAddOpensFocused() throws {
+        try skipInDark()
         let app = launchApp()
         let opens = UIDevice.current.userInterfaceIdiom == .pad ? 3 : 6
         var missing: [Int] = []
@@ -43,6 +44,7 @@ final class KeyboardBarScenarioTests: ScenarioTestCase {
     /// Amount → Name swaps the decimal pad for the full keyboard without dismissing it.
     @MainActor
     func testS2_barSurvivesAmountToName() throws {
+        try skipInDark()
         let app = launchApp()
         openAddFocused(app)
         bar(app).tap()
@@ -54,6 +56,7 @@ final class KeyboardBarScenarioTests: ScenarioTestCase {
     /// The form clears focus on `.inactive` and restores it on `.active` (#222).
     @MainActor
     func testS3_barSurvivesBackground() throws {
+        try skipInDark()
         let app = launchApp()
         openAddFocused(app)
         // Well inside BiometricAuthService.defaultGraceInterval (30 s): no PIN overlay on return.
@@ -68,6 +71,7 @@ final class KeyboardBarScenarioTests: ScenarioTestCase {
     /// keyboard-bar tip card and its scrim on the auto-focused opens after it.
     @MainActor
     func testS4_barShowsWithTipsOn() throws {
+        try skipInDark()
         if UIDevice.current.userInterfaceIdiom == .pad { throw XCTSkip("iPad shows no keyboard-bar tips") }
         let app = launchApp(hideTips: false)
         var missing: [Int] = []
@@ -104,6 +108,7 @@ final class KeyboardBarScenarioTests: ScenarioTestCase {
     /// "Keep adding" save: the form resets in place, dropping and then re-taking Amount focus.
     @MainActor
     func testS5_barReturnsAfterKeepAddingSave() throws {
+        try skipInDark()
         let app = launchApp()
         openAddFocused(app)
         amountField(app).typeText("5")
@@ -136,6 +141,7 @@ final class KeyboardBarScenarioTests: ScenarioTestCase {
     /// #347: iPhone's bar shows only icons, but VoiceOver still needs each button's name.
     @MainActor
     func testS6_barButtonsKeepTheirNames() throws {
+        try skipInDark()
         let app = launchApp()
         openAddFocused(app)
         for name in ["Keep adding", "Repeat", "Math operation"] {
