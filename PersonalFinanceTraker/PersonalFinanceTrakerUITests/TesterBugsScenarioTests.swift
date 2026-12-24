@@ -86,8 +86,9 @@ final class TesterBugsScenarioTests: ScenarioTestCase {
         XCTAssertTrue(amount.waitForExistence(timeout: 10), "no add form")
         amount.tap()
         amount.typeText("40")
-        // At the largest text size the keyboard covers the categories.
-        app.buttons["Done"].firstMatch.tap()
+        // At the largest text size the keyboard covers the categories. By identifier: the label
+        // "Done" also matches the system keyboard's return key.
+        app.buttons["keyboardDone"].firstMatch.tap()
         categoryStrip(app).buttons.firstMatch.tap()
         app.buttons["Add Transaction"].firstMatch.tap()
     }
