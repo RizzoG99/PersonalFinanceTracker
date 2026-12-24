@@ -11,6 +11,26 @@ final class PrivacyPolicyScenarioTests: ScenarioTestCase {
     @MainActor
     func testS1_privacyPolicyOpensFromSettings() throws {
         let app = launchApp()
+        let policy = showPolicyRow(app)
+        XCTAssertEqual(policy.label, "Privacy Policy")
+
+        // Only that the browser opens: the page itself needs the network.
+        policy.tap()
+        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 20), "the row did not open the browser")
+    }
+
+    /// Apart from S1: the audit scrolls the Form, which can take the row off screen before the tap.
+    @MainActor
+    func testS2_privacyPolicyRowIsAccessible() throws {
+        let app = launchApp()
+        _ = showPolicyRow(app)
+        shoot(app, "S2")
+        try auditAccessibility(app, "S2", screens: "Settings")
+    }
+
+    @MainActor
+    private func showPolicyRow(_ app: XCUIApplication) -> XCUIElement {
         let settings = UIDevice.current.userInterfaceIdiom == .pad
             ? app.collectionViews["Sidebar"].staticTexts["Settings"].firstMatch
             : app.buttons["Open profile"]
@@ -22,13 +42,6 @@ final class PrivacyPolicyScenarioTests: ScenarioTestCase {
         let policy = app.descendants(matching: .any)["settings.privacyPolicy"].firstMatch
         XCTAssertTrue(scrollUntil(drag: { scrollUp(app) }) { policy.exists && policy.isHittable },
                       "no Privacy Policy row in Settings")
-        XCTAssertEqual(policy.label, "Privacy Policy")
-        shoot(app, "S1")
-        try auditAccessibility(app, "S1", screens: "Settings")
-
-        // Only that the browser opens: the page itself needs the network.
-        policy.tap()
-        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
-        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 20), "the row did not open the browser")
+        return policy
     }
 }

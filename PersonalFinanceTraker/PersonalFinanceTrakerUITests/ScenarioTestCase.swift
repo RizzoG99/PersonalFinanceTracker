@@ -13,7 +13,6 @@
 import XCTest
 
 class ScenarioTestCase: XCTestCase {
-
     override func setUpWithError() throws {
         continueAfterFailure = false
         // Same opt-in as ScreenshotTests: the pass setup (appearance, text size, clean
@@ -206,12 +205,14 @@ class ScenarioTestCase: XCTestCase {
         // Settings' Form, from here to #412's: these follow the scroll position, not the row. A
         // stock header or Label button put in the same place is reported too, and the rows are
         // whole at the largest text size.
-        ("Settings", "Dynamic Type font sizes are partially unsupported", ["DATA"], 354),
+        ("Settings", "Dynamic Type font sizes are partially unsupported", ["DATA", "DISCOVER"], 354),
         ("Settings", "Dynamic Type font sizes are unsupported", ["DISCOVER"], 354),
         // The backup rows under "Back Up Now"; "?" are unlabeled elements beside them (iPhone).
         ("Settings", "Dynamic Type font sizes are partially unsupported", ["Restore from Backup", "Delete All Data", "?"], 393),
         ("Settings", "Text clipped", ["Restore from Backup", "Delete All Data", "?"], 393),
         ("Settings", "Dynamic Type font sizes are unsupported", ["?"], 393),
+        // The Privacy Policy row (#466), a stock Label link like those rows.
+        ("Settings", "Dynamic Type font sizes are partially unsupported", ["Privacy Policy"], 393),
         // iOS 26.5 only (the cloud runner's simulator); iOS 27.0 reports neither.
         ("Settings", "Dynamic Type font sizes are partially unsupported", ["Export Transactions", "CSV or Excel"], 412),
         ("Settings", "Text clipped", ["Export Transactions", "CSV or Excel", "DISCOVER"], 412),
