@@ -234,6 +234,10 @@ class ScenarioTestCase: XCTestCase {
 
         ("HiddenSuggestions", "Dynamic Type font sizes are partially unsupported", ["Done"], 273),
 
+        // The Activity filter sheets' system toolbar buttons (iPad).
+        ("CustomRange", "Dynamic Type font sizes are partially unsupported", ["Cancel", "Apply"], 273),
+        ("AmountFilter", "Dynamic Type font sizes are partially unsupported", ["Cancel", "Apply"], 273),
+
         ("CategoryPicker", "Potentially inaccessible text", ["?"], 269),
         ("CategoryPicker", "Potentially inaccessible element", ["?"], 269),
 

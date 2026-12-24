@@ -10,7 +10,9 @@ struct AmountFilterSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var minText = ""
     @State private var maxText = ""
-    @FocusState private var fieldFocused: Bool
+    @FocusState private var focusedField: Field?
+
+    private enum Field: CaseIterable { case min, max }
 
     var body: some View {
         NavigationStack {
@@ -22,7 +24,7 @@ struct AmountFilterSheet: View {
                         TextField("Any", text: $minText)
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
-                            .focused($fieldFocused)
+                            .focused($focusedField, equals: .min)
                     }
                     HStack {
                         Text("Max (€)")
@@ -30,7 +32,7 @@ struct AmountFilterSheet: View {
                         TextField("Any", text: $maxText)
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
-                            .focused($fieldFocused)
+                            .focused($focusedField, equals: .max)
                     }
                 } header: {
                     Text("Amount range")
@@ -52,12 +54,9 @@ struct AmountFilterSheet: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
-                // decimalPad has no return key — give users a way to dismiss it.
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("Done") { fieldFocused = false }
-                }
             }
+            // decimalPad has no return key: the shared bar gives Done and ‹ › between the fields.
+            .keyboardFieldNavigation($focusedField, order: Field.allCases)
             .onAppear {
                 if let min = vm.filters.amountMin { minText = AmountParser.editingText(min) }
                 if let max = vm.filters.amountMax { maxText = AmountParser.editingText(max) }
