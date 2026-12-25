@@ -35,6 +35,7 @@ struct PersonalFinanceTrakerApp: App {
         seedRecurringRulesIfRequested()
         seedMonthlyRecapIfRequested()
         seedGoalProjectionsIfRequested()
+        seedAISummaryIfRequested()
     }
 
     // MARK: - Properties
@@ -571,6 +572,100 @@ private extension PersonalFinanceTrakerApp {
         goal("Motorbike", 2000, icon: .other, color: "categoryGray",
              deadline: monthsFromNow(-1), transfers: [120, 180])
         goal("Rome weekend", 400, icon: .vacation, color: "categoryIndigo", transfers: [250, 150])
+        try? context.save()
+        #endif
+    }
+
+    /// `-seedAISummary <state>` replaces transactions, rules and goals for the summary screen
+    /// (#510): `full` is six complete pay cycles, `notYet` one expense yesterday and so no
+    /// complete cycle. Moves the pay-cycle start day so today is 12 days in.
+    @MainActor
+    func seedAISummaryIfRequested() {
+        #if DEBUG
+        guard let state = UserDefaults.standard.string(forKey: "seedAISummary") else { return }
+        let context = AppContainer.shared.mainContext
+        try? context.delete(model: TransactionModel.self)
+        try? context.delete(model: RecurrenceRule.self)
+        try? context.delete(model: GoalModel.self)
+
+        let calendar = Calendar.current
+        let anchor = calendar.date(byAdding: .day, value: -12, to: .now)!
+        let startDay = min(calendar.component(.day, from: anchor), 28)
+        UserDefaults.standard.set(startDay, forKey: "payCycleStartDay")
+        let cycleStart = PayCycleService.financialMonthStart(for: .now, startDay: startDay, calendar: calendar)
+
+        guard state == "full" else {
+            let yesterday = calendar.date(byAdding: .day, value: -1, to: .now)!
+            context.insert(TransactionModel(timestamp: yesterday, amount: -20, note: "", category: "Groceries"))
+            try? context.save()
+            return
+        }
+
+        // Categories can survive a relaunch.
+        for category in (try? context.fetch(FetchDescriptor<CategoryModel>())) ?? [] where category.name == "Mum's care" {
+            context.delete(category)
+        }
+        let care = CategoryModel(name: "Mum's care", systemImage: "heart.fill", type: .expense)
+        context.insert(care)
+        let goal = GoalModel(
+            name: "Divorce lawyer", targetAmount: 1500,
+            deadline: calendar.date(byAdding: .month, value: 6, to: .now)!
+        )
+        context.insert(goal)
+
+        func date(day: Int, cyclesAgo: Int) -> Date {
+            let start = calendar.date(byAdding: .month, value: -cyclesAgo, to: cycleStart)!
+            return calendar.date(byAdding: .hour, value: 10, to: calendar.date(byAdding: .day, value: day, to: start)!)!
+        }
+        func add(
+            _ amount: Decimal, _ category: String, day: Int, cyclesAgo: Int, note: String = "",
+            model: CategoryModel? = nil, currency: String = "EUR", goalId: UUID? = nil, ruleId: UUID? = nil
+        ) {
+            context.insert(TransactionModel(
+                timestamp: date(day: day, cyclesAgo: cyclesAgo), amount: amount, note: note, category: category,
+                categoryModel: model, currencyCode: currency, goalId: goalId, recurrenceRuleId: ruleId
+            ))
+        }
+
+        // Both rules start at their last payment, so launch materialization only adds to the
+        // current cycle, which the summary leaves out.
+        let rentNote = "Bonifico Mario Rossi affitto"
+        let rentPaid = date(day: 1, cyclesAgo: 1)
+        let rent = RecurrenceRule(
+            frequency: .monthly, interval: 1, startDate: rentPaid, lastMaterializedDate: rentPaid,
+            amount: -800, note: rentNote, category: "Rent/Mortgage", currencyCode: "EUR"
+        )
+        context.insert(rent)
+        let transferPaid = date(day: 3, cyclesAgo: 1)
+        let transfer = RecurrenceRule(
+            frequency: .monthly, interval: 1, startDate: transferPaid, lastMaterializedDate: transferPaid,
+            amount: -50, note: "", category: "→ Divorce lawyer", currencyCode: "EUR", goalId: goal.id
+        )
+        context.insert(transfer)
+        context.insert(RecurrenceRule(
+            frequency: .yearly, interval: 1, startDate: calendar.date(byAdding: .month, value: 3, to: .now)!,
+            autoRecord: false, amount: -480, note: "Car insurance", category: "Car Maintenance", currencyCode: "EUR"
+        ))
+
+        // Three restaurant payments a cycle, oldest first: 220 rising to 380.
+        let restaurants: [[Decimal]] = [
+            [60, 70, 90], [70, 80, 100], [80, 90, 110], [90, 110, 120], [100, 120, 130], [110, 130, 140],
+        ]
+        for (index, meals) in restaurants.enumerated() {
+            let cyclesAgo = restaurants.count - index
+            add(1850, "Salary", day: 0, cyclesAgo: cyclesAgo)
+            add(-800, "Rent/Mortgage", day: 1, cyclesAgo: cyclesAgo, note: rentNote, ruleId: rent.id)
+            add(-50, "→ Divorce lawyer", day: 3, cyclesAgo: cyclesAgo, goalId: goal.id, ruleId: transfer.id)
+            add(-120, "Mum's care", day: 6, cyclesAgo: cyclesAgo, model: care)
+            for day in [2, 7, 12, 17, 22] { add(-60, "Groceries", day: day, cyclesAgo: cyclesAgo) }
+            for (day, amount) in zip([4, 11, 20], meals) {
+                add(-amount, "Restaurants", day: day, cyclesAgo: cyclesAgo, note: "Dinner with Anna")
+            }
+            // $140, so the average reads €60 converted and €70 if it weren't.
+            if cyclesAgo <= 3 { add(-140, "Shopping", day: 14, cyclesAgo: cyclesAgo, currency: "USD") }
+        }
+        add(600, "Bonus", day: 8, cyclesAgo: 3)
+        add(-90, "Healthcare", day: 9, cyclesAgo: 3)
         try? context.save()
         #endif
     }

@@ -2,7 +2,13 @@ import SwiftUI
 
 struct TransactionsShareRequest: Identifiable, Equatable {
     let id = UUID()
-    let fileURL: URL
+    /// What the share sheet receives: a file URL or plain text.
+    let item: Any
+
+    init(fileURL: URL) { item = fileURL }
+    init(text: String) { item = text }
+
+    static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
 }
 
 /// Presents the system share controller from the currently visible UIKit
@@ -10,6 +16,8 @@ struct TransactionsShareRequest: Identifiable, Equatable {
 /// makes SwiftUI own the detents and expands it to the large sheet height.
 struct TransactionsSharePresenter: UIViewControllerRepresentable {
     @Binding var request: TransactionsShareRequest?
+    /// Called when an activity finishes; not when the sheet is cancelled.
+    var onCompletion: () -> Void = {}
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -26,6 +34,7 @@ struct TransactionsSharePresenter: UIViewControllerRepresentable {
         guard let request, context.coordinator.lastPresentedID != request.id else { return }
         context.coordinator.lastPresentedID = request.id
         let requestBinding = $request
+        let onCompletion = onCompletion
 
         Task { @MainActor [weak anchor] in
             // Let SwiftUI finish committing the state update before resolving the
@@ -38,9 +47,19 @@ struct TransactionsSharePresenter: UIViewControllerRepresentable {
             else { return }
 
             let activityController = UIActivityViewController(
-                activityItems: [request.fileURL],
+                activityItems: [request.item],
                 applicationActivities: nil
             )
+
+            activityController.completionWithItemsHandler = { [weak activityController] _, completed, _, _ in
+                guard completed else { return }
+                // Wait for a running dismissal: an alert asked for during it would be dropped.
+                if let transition = activityController?.transitionCoordinator {
+                    transition.animate(alongsideTransition: nil) { _ in onCompletion() }
+                } else {
+                    onCompletion()
+                }
+            }
 
             // UIActivityViewController is a popover on regular-width devices and
             // requires an anchor. This representable fills the export row's

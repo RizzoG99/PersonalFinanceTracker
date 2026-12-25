@@ -213,6 +213,16 @@ class ScenarioTestCase: XCTestCase {
         ("Settings", "Dynamic Type font sizes are unsupported", ["?"], 393),
         // The Privacy Policy row (#466), a stock Label link like those rows.
         ("Settings", "Dynamic Type font sizes are partially unsupported", ["Privacy Policy"], 393),
+        // iPad, on main before #510 too.
+        ("Settings", "Dynamic Type font sizes are unsupported", ["Privacy Policy"], 393),
+        ("Settings", "Text clipped", ["Privacy Policy"], 393),
+        // The backup status row, reported once #510's "Summary for AI" row moved it down.
+        ("Settings", "Dynamic Type font sizes are partially unsupported", [
+            "Not backed up", "Enable iCloud Drive to protect your data if the app is deleted.", "Back Up Now",
+        ], 393),
+        ("Settings", "Text clipped", ["Not backed up"], 393),
+        // Unattributed, and only on some runs, like Home's.
+        ("Settings", "Potentially inaccessible text", ["?"], 269),
         // iOS 26.5 only (the cloud runner's simulator); iOS 27.0 reports neither.
         ("Settings", "Dynamic Type font sizes are partially unsupported", ["Export Transactions", "CSV or Excel"], 412),
         ("Settings", "Text clipped", ["Export Transactions", "CSV or Excel", "DISCOVER"], 412),
@@ -348,6 +358,16 @@ class ScenarioTestCase: XCTestCase {
         ], 505),
         ("PastDatesAlert", "Potentially inaccessible text", ["?"], 505),
         ("PastDatesAlert", "Potentially inaccessible element", ["?"], 505),
+
+        // Summary for AI (#510): the screenshots show these texts scaled and whole. At AX sizes the
+        // findings name no element, so they have a screen name of their own.
+        ("AISummary", "Dynamic Type font sizes are partially unsupported", [
+            "Hide all names", "Names come from your notes, without numbers. They can include people or bank text.",
+        ], 515),
+        // iPad only; the button grows with the text there too.
+        ("AISummary", "Dynamic Type font sizes are unsupported", ["Copy"], 515),
+        ("AISummaryAX", "Dynamic Type font sizes are unsupported", ["?"], 515),
+        ("AISummaryAX", "Text clipped", ["?"], 515),
     ]
 
     /// What the iPad ledger's cells read with the sample data: dates, then notes, then categories.
