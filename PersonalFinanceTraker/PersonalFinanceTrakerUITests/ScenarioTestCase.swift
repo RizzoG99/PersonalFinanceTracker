@@ -213,6 +213,13 @@ class ScenarioTestCase: XCTestCase {
         ("Settings", "Dynamic Type font sizes are unsupported", ["?"], 393),
         // The Privacy Policy row (#466), a stock Label link like those rows.
         ("Settings", "Dynamic Type font sizes are partially unsupported", ["Privacy Policy"], 393),
+        // iPad, on main before #510 too.
+        ("Settings", "Dynamic Type font sizes are unsupported", ["Privacy Policy"], 393),
+        ("Settings", "Text clipped", ["Privacy Policy"], 393),
+        // The backup status row, reported once #510's "Summary for AI" row moved it down.
+        ("Settings", "Dynamic Type font sizes are partially unsupported", [
+            "Not backed up", "Enable iCloud Drive to protect your data if the app is deleted.", "Back Up Now",
+        ], 393),
         // iOS 26.5 only (the cloud runner's simulator); iOS 27.0 reports neither.
         ("Settings", "Dynamic Type font sizes are partially unsupported", ["Export Transactions", "CSV or Excel"], 412),
         ("Settings", "Text clipped", ["Export Transactions", "CSV or Excel", "DISCOVER"], 412),
