@@ -220,6 +220,9 @@ class ScenarioTestCase: XCTestCase {
         ("Settings", "Dynamic Type font sizes are partially unsupported", [
             "Not backed up", "Enable iCloud Drive to protect your data if the app is deleted.", "Back Up Now",
         ], 393),
+        ("Settings", "Text clipped", ["Not backed up"], 393),
+        // Unattributed, and only on some runs, like Home's.
+        ("Settings", "Potentially inaccessible text", ["?"], 269),
         // iOS 26.5 only (the cloud runner's simulator); iOS 27.0 reports neither.
         ("Settings", "Dynamic Type font sizes are partially unsupported", ["Export Transactions", "CSV or Excel"], 412),
         ("Settings", "Text clipped", ["Export Transactions", "CSV or Excel", "DISCOVER"], 412),
