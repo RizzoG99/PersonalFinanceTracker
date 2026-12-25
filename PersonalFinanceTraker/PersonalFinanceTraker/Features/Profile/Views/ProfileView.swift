@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 import SwiftData
 
 enum ProfileRoute: Hashable {
-    case categories, scanCategories, changePIN, siriWidgetsGuide
+    case categories, scanCategories, changePIN, siriWidgetsGuide, aiSummary
 }
 
 struct ProfileView: View {
@@ -182,6 +182,8 @@ struct ProfileView: View {
                 media: featureDiscovery.manifest.siriWidgetsGuideMedia,
                 mediaBaseURL: featureDiscovery.mediaBaseURL
             )
+        case .aiSummary:
+            AISummaryView(repo: transactionViewModel.repo)
         }
     }
 
@@ -246,6 +248,13 @@ struct ProfileView: View {
             TransactionsSharePresenter(request: $shareRequest)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
+        }
+
+        Button {
+            selectedDetent = .large
+            route = .aiSummary
+        } label: {
+            Label("Summary for AI", systemImage: "doc.text.magnifyingglass")
         }
 
         VStack(alignment: .leading, spacing: 6) {

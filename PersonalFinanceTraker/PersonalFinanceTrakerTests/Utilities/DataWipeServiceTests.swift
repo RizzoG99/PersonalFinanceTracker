@@ -66,6 +66,17 @@ struct DataWipeServiceTests {
         #expect(try context.fetchCount(FetchDescriptor<RecurrenceRule>()) == 0)
     }
 
+    @Test("wipeAllData forgets the names remembered for the AI summary")
+    func wipeForgetsRememberedSummaryNames() throws {
+        defer { AISummaryNameStore.removeAll() }
+        AISummaryNameStore.save(.init(choices: .init(hidden: ["goal:x"]), knownNames: ["goal:x"]))
+        #expect(AISummaryNameStore.load()?.knownNames == ["goal:x"])
+
+        try DataWipeService.wipeAllData(context: makeSeededContext())
+
+        #expect(AISummaryNameStore.load()?.knownNames == nil)
+    }
+
     @Test("wipeAllData is idempotent on an already-empty context")
     func wipingEmptyContextDoesNotThrow() throws {
         let context = makeSeededContext()

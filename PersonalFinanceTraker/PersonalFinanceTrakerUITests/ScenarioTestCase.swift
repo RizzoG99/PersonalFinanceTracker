@@ -336,6 +336,16 @@ class ScenarioTestCase: XCTestCase {
         ], 505),
         ("PastDatesAlert", "Potentially inaccessible text", ["?"], 505),
         ("PastDatesAlert", "Potentially inaccessible element", ["?"], 505),
+
+        // Summary for AI (#510): the screenshots show these texts scaled and whole. At AX sizes the
+        // findings name no element, so they have a screen name of their own.
+        ("AISummary", "Dynamic Type font sizes are partially unsupported", [
+            "Hide all names", "Names come from your notes, without numbers. They can include people or bank text.",
+        ], 515),
+        // iPad only; the button grows with the text there too.
+        ("AISummary", "Dynamic Type font sizes are unsupported", ["Copy"], 515),
+        ("AISummaryAX", "Dynamic Type font sizes are unsupported", ["?"], 515),
+        ("AISummaryAX", "Text clipped", ["?"], 515),
     ]
 
     /// What the iPad ledger's cells read with the sample data: dates, then notes, then categories.
@@ -508,7 +518,7 @@ class ScenarioTestCase: XCTestCase {
     }
 
     /// Set by `scripts/xcb scenarios` per pass; labels the attachments.
-    private var variant: String {
+    var variant: String {
         ProcessInfo.processInfo.environment["SCENARIO_VARIANT"] ?? ""
     }
 }

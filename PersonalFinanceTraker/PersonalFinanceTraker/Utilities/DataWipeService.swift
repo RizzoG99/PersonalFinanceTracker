@@ -14,5 +14,6 @@ enum DataWipeService {
         try context.delete(model: HealthScoreSnapshot.self)
         try context.save()
         DismissedRecurrencePatterns.removeAll()
+        AISummaryNameStore.removeAll()
     }
 }
