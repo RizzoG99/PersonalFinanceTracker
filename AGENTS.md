@@ -10,6 +10,7 @@ Personal Finance Tracker is a SwiftUI iOS app for income, expense, budget, insig
 - Language and UI stack: Swift 6, SwiftUI, SwiftData, MVVM.
 - Tests use Swift Testing (`@Test`, `#expect`) with `@testable import PersonalFinanceTraker`.
 - Third-party packages currently include ZIPFoundation and CoreXLSX.
+- Stored schema: every change to a stored `@Model` property or to the model list needs a new `VersionedSchema`, a `MigrationStage` and an on-disk test in `SchemaMigrationTests`; the steps are in `Models/AppSchema.swift`. Never edit a released version.
 
 ## Codex Workflow
 
