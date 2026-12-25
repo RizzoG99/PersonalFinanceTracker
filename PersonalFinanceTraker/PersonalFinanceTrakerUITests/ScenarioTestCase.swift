@@ -13,7 +13,6 @@
 import XCTest
 
 class ScenarioTestCase: XCTestCase {
-
     override func setUpWithError() throws {
         continueAfterFailure = false
         // Same opt-in as ScreenshotTests: the pass setup (appearance, text size, clean
@@ -206,12 +205,14 @@ class ScenarioTestCase: XCTestCase {
         // Settings' Form, from here to #412's: these follow the scroll position, not the row. A
         // stock header or Label button put in the same place is reported too, and the rows are
         // whole at the largest text size.
-        ("Settings", "Dynamic Type font sizes are partially unsupported", ["DATA"], 354),
+        ("Settings", "Dynamic Type font sizes are partially unsupported", ["DATA", "DISCOVER"], 354),
         ("Settings", "Dynamic Type font sizes are unsupported", ["DISCOVER"], 354),
         // The backup rows under "Back Up Now"; "?" are unlabeled elements beside them (iPhone).
         ("Settings", "Dynamic Type font sizes are partially unsupported", ["Restore from Backup", "Delete All Data", "?"], 393),
         ("Settings", "Text clipped", ["Restore from Backup", "Delete All Data", "?"], 393),
         ("Settings", "Dynamic Type font sizes are unsupported", ["?"], 393),
+        // The Privacy Policy row (#466), a stock Label link like those rows.
+        ("Settings", "Dynamic Type font sizes are partially unsupported", ["Privacy Policy"], 393),
         // iOS 26.5 only (the cloud runner's simulator); iOS 27.0 reports neither.
         ("Settings", "Dynamic Type font sizes are partially unsupported", ["Export Transactions", "CSV or Excel"], 412),
         ("Settings", "Text clipped", ["Export Transactions", "CSV or Excel", "DISCOVER"], 412),
@@ -235,6 +236,17 @@ class ScenarioTestCase: XCTestCase {
         // finding doesn't move when the form is scrolled; no cause found in the app (#274, #474).
         ("AddTransaction", "Dynamic Type font sizes are partially unsupported", ["Date"], 474),
         ("AddTransaction", "Dynamic Type font sizes are partially unsupported", ["Group a trip's expenses*"], 274),
+        // The same rows with a note under the date (#472's S1 and S6 only, and not at AX sizes, where
+        // they aren't reported). The AX-XXXL screenshots show every one of these texts scaled and whole.
+        ("AddTransactionDateNote", "Dynamic Type font sizes are partially unsupported", [
+            "It will be recorded on *", "Choose today or an earlier date, or turn on Repeat.", "Amount",
+        ], 474),
+        ("AddTransactionDateNote", "Dynamic Type font sizes are unsupported", ["Part of a trip?"], 474),
+        ("AddTransactionDateNote", "Text clipped", ["Part of a trip?"], 474),
+        ("AddTransactionDateNote", "Text clipped", ["Group a trip's expenses*"], 274),
+        // The name field, in S6 on iPad only: its short text is whole.
+        ("ipad-light-AddTransactionS6", "Text clipped", ["value=Future salary"], 474),
+        ("ipad-dark-AddTransactionS6", "Text clipped", ["value=Future salary"], 474),
         // The same form editing a trip's expense, over the trip (#469's S1 only, so the unnamed
         // element can't hide one on another screen); and on iPad light an element the audit doesn't name.
         ("TripExpenseEditor", "Dynamic Type font sizes are partially unsupported", ["Date", "Choose which one"], 474),

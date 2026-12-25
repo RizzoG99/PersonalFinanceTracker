@@ -4834,6 +4834,22 @@
         }
       }
     },
+    "Choose a date within the next year." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a date within the next year."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli una data entro un anno."
+          }
+        }
+      }
+    },
     "Choose a Sheet" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4880,6 +4896,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scegli una foto"
+          }
+        }
+      }
+    },
+    "Choose today or an earlier date, or turn on Repeat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose today or an earlier date, or turn on Repeat."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli oggi o una data passata, oppure attiva Ripeti."
+          }
+        }
+      }
+    },
+    "Choose today or an earlier date." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose today or an earlier date."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli oggi o una data passata."
           }
         }
       }
@@ -8104,6 +8152,22 @@
         }
       }
     },
+    "It will be recorded on %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It will be recorded on %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verrà registrata il %@."
+          }
+        }
+      }
+    },
     "Keep a private daily money check-in without showing amounts." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10828,6 +10892,16 @@
         }
       }
     },
+    "Privacy Policy" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informativa sulla privacy"
+          }
+        }
+      }
+    },
     "Previous field" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11974,6 +12048,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dallo scontrino: controlla prima di salvare"
+          }
+        }
+      }
+    },
+    "Scheduled for %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scheduled for %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programmata per il %@"
           }
         }
       }

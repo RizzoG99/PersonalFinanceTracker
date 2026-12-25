@@ -137,9 +137,21 @@ struct ProfileView: View {
         .appFormSectionBackground()
     }
 
+    /// The policy is published in Italian and English; any other language gets the English one.
+    static func privacyPolicyURL(for locale: Locale) -> URL? {
+        let isItalian = locale.language.languageCode?.identifier == "it"
+        return URL(string: "https://pft.gabrielerizzo.dev/privacy" + (isItalian ? "" : "/en"))
+    }
+
     private var securitySection: some View {
         Section {
             ProfileSecuritySection(viewModel: viewModel, selectedDetent: $selectedDetent, route: $route)
+            if let privacyPolicyURL = Self.privacyPolicyURL(for: locale) {
+                Link(destination: privacyPolicyURL) {
+                    Label("Privacy Policy", systemImage: "hand.raised")
+                }
+                .accessibilityIdentifier("settings.privacyPolicy")
+            }
         }
         .appFormSectionBackground()
     }
