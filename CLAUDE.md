@@ -100,6 +100,7 @@ Notes:
 - **Amounts**: expenses stored as **negative** `Decimal`; convert to `Double` for display only
 - **Currency**: EUR hardcoded throughout
 - **Testing**: Swift Testing (`@Test`, `#expect`), NOT XCTest; `@testable import PersonalFinanceTraker`
+- **Stored schema**: every change to a stored `@Model` property or to the model list needs a new `VersionedSchema`, a `MigrationStage` and an on-disk test in `SchemaMigrationTests`; the steps are in `Models/AppSchema.swift`. Never edit a released version
 - **Sample data**: `SampleData.populateModelContext()` — use in previews and tests
 - **Search & filters**: live in the Activity tab — text search via `.searchable`, plus type/date/amount filter chips (`FilterChipsView`); filter semantics in `SearchFilters.matches` (`Models/TransactionRepository.swift`), covered by `SearchTests`
 
