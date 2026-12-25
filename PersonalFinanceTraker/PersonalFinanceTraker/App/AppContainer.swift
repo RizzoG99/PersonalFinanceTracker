@@ -20,17 +20,14 @@ enum AppContainer {
         return "Unable to access your data. Please restart the app or reinstall if the issue persists."
     }
 
+    static let schema = Schema(versionedSchema: AppSchema.self)
+
+    /// Opens a store with the current schema, migrating it if an older version wrote it.
+    static func open(_ configuration: ModelConfiguration) throws -> ModelContainer {
+        try ModelContainer(for: schema, migrationPlan: AppMigrationPlan.self, configurations: configuration)
+    }
+
     static let shared: ModelContainer = {
-        let schema = Schema([
-            TransactionModel.self,
-            CategoryModel.self,
-            CreditCardModel.self,
-            GoalModel.self,
-            TravelModel.self,
-            HealthScoreSnapshot.self,
-            RecurrenceRule.self,
-            MerchantCategoryMapping.self,
-        ])
         let modelConfiguration = ModelConfiguration(
             schema: schema,
             isStoredInMemoryOnly: false,
@@ -38,10 +35,7 @@ enum AppContainer {
         )
 
         do {
-            let container = try ModelContainer(
-                for: schema,
-                configurations: [modelConfiguration]
-            )
+            let container = try open(modelConfiguration)
             // Default categories are real app data (not sample data) — every user,
             // debug or release, needs them to add a transaction. Always reseed when
             // empty, including right after Delete All Data wipes CategoryModel.
@@ -56,25 +50,12 @@ enum AppContainer {
             // Store the error for graceful recovery UI instead of crashing.
             containerCreationError = error
             // Return a dummy in-memory container so the app can boot and show the error.
-            let fallbackSchema = Schema([
-                TransactionModel.self,
-                CategoryModel.self,
-                CreditCardModel.self,
-                GoalModel.self,
-                TravelModel.self,
-                HealthScoreSnapshot.self,
-                RecurrenceRule.self,
-                MerchantCategoryMapping.self,
-            ])
             let fallbackConfig = ModelConfiguration(
-                schema: fallbackSchema,
+                schema: schema,
                 isStoredInMemoryOnly: true
             )
             do {
-                return try ModelContainer(
-                    for: fallbackSchema,
-                    configurations: [fallbackConfig]
-                )
+                return try open(fallbackConfig)
             } catch {
                 // Absolute fallback — something is deeply broken. Let the app crash
                 // so it can be debugged, but log the original error.
