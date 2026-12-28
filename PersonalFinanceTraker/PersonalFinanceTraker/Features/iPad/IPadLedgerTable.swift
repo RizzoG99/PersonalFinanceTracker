@@ -30,7 +30,21 @@ struct IPadLedgerTable: View {
     @FocusState private var searchFocused: Bool
 
     private var rows: [TransactionSnapshot] {
-        viewModel.filteredItems.sorted(using: sortOrder)
+        Self.sorted(viewModel.filteredItems, using: sortOrder)
+    }
+
+    /// By category, rows are grouped first so each name is translated once per row: translating
+    /// inside every comparison made sorting 5,000 rows about ten times slower.
+    static func sorted(
+        _ items: [TransactionSnapshot], using order: [KeyPathComparator<TransactionSnapshot>]
+    ) -> [TransactionSnapshot] {
+        guard let first = order.first, first.keyPath == \TransactionSnapshot.categoryDisplay else {
+            return items.sorted(using: order)
+        }
+        let groups = Dictionary(grouping: items, by: \.categoryDisplay)
+        return groups.keys
+            .sorted(using: String.StandardComparator(.localizedStandard, order: first.order))
+            .flatMap { groups[$0, default: []].sorted(using: order.dropFirst()) }
     }
 
     /// Written out rather than via `@Bindable` so the table's selection stays the view model's
@@ -182,14 +196,15 @@ struct IPadLedgerTable: View {
             .width(min: 64, ideal: 100, max: 150)
 
             TableColumn("Description", value: \.note) { item in
-                DescriptionCell(note: item.note, category: item.category)
+                DescriptionCell(note: item.note, category: item.categoryDisplay)
             }
             .width(min: 100)
 
-            TableColumn("Category", value: \.category) { item in
+            // Sorts by the name on screen, not the stored English one.
+            TableColumn("Category", value: \.categoryDisplay) { item in
                 CategoryCell(
-                    name: item.category,
-                    systemImage: item.categorySystemImage,
+                    name: item.categoryDisplay,
+                    systemImage: item.categorySystemImage ?? CategoryInfo.info(for: item.category).symbol,
                     colorToken: item.categoryColorToken
                 )
             }
@@ -226,16 +241,15 @@ struct IPadLedgerTable: View {
 
     private struct CategoryCell: View {
         let name: String
-        let systemImage: String?
+        let systemImage: String
         let colorToken: String?
 
         var body: some View {
-            let icon = systemImage ?? CategoryInfo.info(for: name).symbol
             let tint = Color(categoryToken: colorToken ?? "categoryIndigo")
             return Label {
                 Text(name).foregroundStyle(.textMid)
             } icon: {
-                Image(systemName: icon).foregroundStyle(tint)
+                Image(systemName: systemImage).foregroundStyle(tint)
             }
         }
     }

@@ -35,6 +35,16 @@ struct TransactionSnapshot: Identifiable, Sendable, Hashable {
         self.categorySystemImage = model.categoryModel?.systemImage
         self.categoryColorToken = model.categoryModel?.colorToken
     }
+
+    /// The category name for the iPad table: built-in names translated, anything else as stored.
+    /// Display only: `category` stays the key for icons, filters and import. A goal transfer
+    /// ("→ Travel") is never looked up, or a goal named like a category would be translated.
+    var categoryDisplay: String {
+        guard goalId == nil else { return category }
+        let key = category.removingLeadingEmoji
+        let translated = key.localizedCategoryDisplay
+        return translated == key ? category : translated
+    }
 }
 
 struct TravelSnapshot: Identifiable, Sendable, Hashable {
