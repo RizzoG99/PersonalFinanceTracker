@@ -8,6 +8,7 @@ number that shipped it.
 
 ## Unreleased
 
+- iPad, in Italian: the Activity table now shows the built-in categories in Italian ("Spesa", "Affitto/Mutuo") instead of English, and sorting by category follows the Italian names.
 - Settings: a new "Privacy Policy" row opens the app's privacy policy in your browser.
 - In Italian, the messages iOS shows when the app asks to use Face ID and the camera are now in Italian too.
 - PIN: if you set your PIN before mid-August and have only unlocked with Face ID since then, the app may no longer accept that PIN. Tap "Forgot PIN?" on the lock screen and confirm with Face ID to choose a new one; your data stays as it is. If you've typed your PIN at least once since then, nothing changes.
