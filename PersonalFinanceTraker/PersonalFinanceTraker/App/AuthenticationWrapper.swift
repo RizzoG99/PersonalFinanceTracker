@@ -224,6 +224,19 @@ struct AuthenticationWrapper: View {
             didPrepareFeatureDiscovery = true
         }
         .onChange(of: overlay) { _, _ in syncLockOverlay() }
+        // Every SwiftUI text input, `.searchable` included, is one of these two underneath.
+        .onReceive(
+            NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)
+                .merge(with: NotificationCenter.default.publisher(for: UITextView.textDidBeginEditingNotification))
+        ) { notification in
+            guard isPINSetup, !authService.isUnlocked, let field = notification.object as? UIView else { return }
+            lockOverlay.holdFocus(of: field)
+        }
+        // Face ID can unlock while the splash is still up. `overlay` is `.none` before and after,
+        // so the handler above doesn't run, and a held field would never get its focus back.
+        .onChange(of: authService.isUnlocked) { _, isUnlocked in
+            if isUnlocked, overlay == .none { lockOverlay.hide() }
+        }
         .onAppear {
             #if DEBUG
             let arguments = ProcessInfo.processInfo.arguments
