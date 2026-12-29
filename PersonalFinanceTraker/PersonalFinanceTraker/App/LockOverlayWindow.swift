@@ -73,11 +73,28 @@ final class LockOverlayWindow {
         self.window = window
     }
 
+    /// The field behind the lock that `holdFocus(of:)` took the keyboard from.
+    private weak var heldField: UIView?
+
+    /// Takes the keyboard back from a field that began editing while the app is locked, and
+    /// remembers it so `hide()` can return the focus. Dismissing the keyboard once, when the PIN
+    /// screen appears, isn't enough: the shell stays mounted, and a form can focus a field later —
+    /// Add Transaction does at `.active`, and when a widget opens it behind the lock (#521).
+    ///
+    /// Fields in this window are left alone: Forgot PIN's setup sheet has one.
+    func holdFocus(of field: UIView) {
+        guard field.window !== window else { return }
+        heldField = field
+        field.resignFirstResponder()
+    }
+
     func hide() {
         // Kept alive (not nil'd out): show() always builds a fresh hosting controller anyway
         // (see its doc comment), so there's nothing stale to worry about — but discarding the
         // window here meant *every* lock/unlock cycle, not just cold launch, paid the first-frame
         // window-creation race that caused the flash this file's other comment describes.
         window?.isHidden = true
+        heldField?.becomeFirstResponder()
+        heldField = nil
     }
 }
