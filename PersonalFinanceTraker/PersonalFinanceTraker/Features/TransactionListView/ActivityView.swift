@@ -34,6 +34,14 @@ struct ActivityView: View {
             List {
                 ActivitySummarySection(showingAddItemView: $showingAddItemView)
 
+                // A row, not an overlay: at large text sizes the centred message covered the
+                // filter chips, and its end couldn't be scrolled clear of the keyboard (#514).
+                if activityPage.groups.isEmpty && (!viewModel.searchText.isEmpty || viewModel.filters.isActive) {
+                    ContentUnavailableView.search(text: viewModel.searchText)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                }
+
                 ForEach(activityPage.groups, id: \.0) { dateString, dayItems in
                     ActivityDateSection(
                         dateString: dateString,
@@ -106,6 +114,8 @@ struct ActivityView: View {
             }
             .appBackground()
             .sensoryFeedback(.selection, trigger: viewModel.isSelecting)
+            // Before the inset, so the banner sits above the selection bar.
+            .undoDeleteBanner()
             .safeAreaInset(edge: .bottom) {
                 selectionActionBar
             }
@@ -153,11 +163,6 @@ struct ActivityView: View {
                     onDelete: { viewModel.deleteTravel(id: summary.id) }
                 )
                 .presentationBackground { AppBackground() }
-            }
-            .overlay {
-                if activityPage.groups.isEmpty && (!viewModel.searchText.isEmpty || viewModel.filters.isActive) {
-                    ContentUnavailableView.search(text: viewModel.searchText)
-                }
             }
             .onAppear { viewModel.load() }
         }

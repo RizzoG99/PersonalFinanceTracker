@@ -168,6 +168,7 @@ struct MainTabView: View {
                         pendingFixedExpenses: committedSpending.count
                     )
                         .payCycleAware { dashboardViewModel.load() }
+                        .undoDeleteBanner()
                 }
                 Tab("Activity", systemImage: selectedTab == .activity ? "list.bullet.rectangle.fill" : "list.bullet.rectangle", value: .activity) {
                     ActivityView(
@@ -177,6 +178,7 @@ struct MainTabView: View {
                         materializationService: materializationService
                     )
                         .payCycleAware { viewModel.load() }
+                        // ActivityView has the Undo banner inside, above its selection bar.
                 }
                 Tab("Plan", systemImage: "calendar", value: .plan) {
                     PlanView(
@@ -188,9 +190,11 @@ struct MainTabView: View {
                         onScanned: applyScan,
                         committedSpending: committedSpending
                     )
+                        .undoDeleteBanner()
                 }
                 Tab("Insights", systemImage: "chart.line.uptrend.xyaxis", value: .insights) {
                     CompassView(viewModel: compassViewModel, showingAddItemView: showingAddItemView, onScanned: applyScan)
+                        .undoDeleteBanner()
                 }
 // Tab("Credit", systemImage: selectedTab == .credit ? "creditcard.fill" : "creditcard", value: .credit) {
 //     CreditView(context: modelContext, showingAddItemView: showingAddItemView)
@@ -231,19 +235,6 @@ struct MainTabView: View {
                 .presentationBackground { AppBackground() }
             }
         }
-        .overlay(alignment: .bottom) {
-            if viewModel.showUndoBanner {
-                UndoDeleteBanner(
-                    message: viewModel.pendingUndoMessage,
-                    progress: viewModel.deleteProgress,
-                    onUndo: viewModel.undoPending
-                )
-                .padding(.horizontal, 16)
-                .padding(.bottom, 90)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-        }
-        .animation(.spring(duration: 0.3), value: viewModel.showUndoBanner)
         .hideAmountsShortcut(appSettings)
         .receiptScanShortcut(isPresented: $scanFromWidget, directToCamera: true, onScanned: applyScan)
         .receiptScanShortcut(isPresented: $showingReceiptSourceChooser, onScanned: applyScan)
