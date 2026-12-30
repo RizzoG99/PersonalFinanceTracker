@@ -36,6 +36,9 @@ struct PersonalFinanceTrakerApp: App {
         seedMonthlyRecapIfRequested()
         seedGoalProjectionsIfRequested()
         seedAISummaryIfRequested()
+        #if DEBUG
+        AppStoreScreenshotSeeder.seedIfRequested(in: AppContainer.shared)
+        #endif
     }
 
     // MARK: - Properties

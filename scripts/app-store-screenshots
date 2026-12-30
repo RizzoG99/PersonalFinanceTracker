@@ -1,0 +1,59 @@
+#!/bin/bash
+# Captures the App Store screenshots, in Italian and English, into .build/app-store/raw.
+#   scripts/app-store-screenshots [iphone|ipad] [it|en]     default: both of each
+# Its own simulators (pft-appstore-*), because it wipes the app's data.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# One simulator run at a time, machine-wide: same lock as scripts/xcb (see with_sim_lock there).
+if [ -z "${PFT_XCB_LOCKED:-}" ]; then
+  exec env PFT_XCB_LOCKED=1 python3 -c '
+import fcntl, os, sys
+fd = os.open("/tmp/pft-xcb-simulator.lock", os.O_CREAT | os.O_RDWR, 0o644)
+fcntl.flock(fd, fcntl.LOCK_EX)
+os.ftruncate(fd, 0)
+os.pwrite(fd, os.getcwd().encode(), 0)
+os.set_inheritable(fd, True)
+os.execv(sys.argv[1], sys.argv[1:])
+' "$PWD/scripts/app-store-screenshots" "$@"
+fi
+
+DEVICES=${1:-iphone ipad}
+LANGS=${2:-it en}
+RUNTIME=com.apple.CoreSimulator.SimRuntime.iOS-27-3
+COMMON=(-project PersonalFinanceTraker/PersonalFinanceTraker.xcodeproj -scheme PersonalFinanceTraker -derivedDataPath .build)
+mkdir -p .build/app-store
+
+for device in $DEVICES; do
+  # The sizes App Store Connect takes as the largest: 1320x2868 and 2064x2752.
+  case $device in
+    iphone) type=com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max ;;
+    ipad)   type=com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M5-12GB ;;
+    *) echo "unknown device $device" >&2; exit 1 ;;
+  esac
+  name=pft-appstore-$device
+  udid=$(xcrun simctl list devices available | grep -F "$name (" | grep -oE '[0-9A-F-]{36}' | head -1 || true)
+  [ -n "$udid" ] || udid=$(xcrun simctl create "$name" "$type" "$RUNTIME")
+  for lang in $LANGS; do
+    # The iPad status bar shows the date in the system's language, read at boot.
+    [ "$lang" = it ] && locale=it_IT || locale=en_IE
+    xcrun simctl bootstatus "$udid" -b >/dev/null
+    xcrun simctl spawn "$udid" defaults write -g AppleLanguages -array "$lang"
+    xcrun simctl spawn "$udid" defaults write -g AppleLocale "$locale"
+    xcrun simctl shutdown "$udid"
+    xcrun simctl bootstatus "$udid" -b >/dev/null
+    xcrun simctl ui "$udid" appearance light
+    xcrun simctl status_bar "$udid" override --time "9:41" --batteryState discharging --batteryLevel 100 --cellularBars 4 --wifiBars 3
+    out=$PWD/.build/app-store/raw/$lang/$device
+    rm -rf "$out"
+    xcrun simctl uninstall "$udid" rizzoG99.PersonalFinanceTraker 2>/dev/null || true
+    echo "app-store-screenshots: $device $lang..." >&2
+    log=.build/app-store/$device-$lang.log
+    TEST_RUNNER_APP_STORE_SHOTS_DIR=$out TEST_RUNNER_APP_STORE_SHOTS_LANG=$lang \
+      xcodebuild test "${COMMON[@]}" -destination "id=$udid" -parallel-testing-enabled NO \
+      -only-testing:PersonalFinanceTrakerUITests/AppStoreScreenshotTests >"$log" 2>&1 \
+      || { grep -nE "error:" "$log" | head -20; xcrun simctl shutdown "$udid"; exit 1; }
+    ls "$out"
+  done
+  xcrun simctl shutdown "$udid"
+done
