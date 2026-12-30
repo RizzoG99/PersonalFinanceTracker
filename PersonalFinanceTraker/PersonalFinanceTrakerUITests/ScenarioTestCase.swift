@@ -175,9 +175,6 @@ class ScenarioTestCase: XCTestCase {
         ("IPadSidebar", "Dynamic Type font sizes are partially unsupported", ["Home"], 400),
         // The "New" badge on the Settings row: reported in some runs only.
         ("IPadSidebar", "Dynamic Type font sizes are partially unsupported", ["New"], 400),
-        // iPad Home at AX sizes with the sidebar hidden: the two-column grid (#409), findings with no element.
-        ("IPadAX", "Text clipped", ["?"], 409),
-        ("IPadAX", "Dynamic Type font sizes are unsupported", ["?"], 409),
         ("Home", "Text clipped", ["Coffee & Drinks", "Streaming Services", "Financial Pulse", "Today's check-in is complete", "€* / €*"], 357),
         ("Home", "Potentially inaccessible text", ["?"], 269),
         // iPad Recent Transactions rows (SampleData names, their categories and amounts).
@@ -187,6 +184,11 @@ class ScenarioTestCase: XCTestCase {
             "Coffee & Drinks", "Restaurants", "Salary", "Groceries", "Streaming Services", "Gas",
             // `-seedPendingCheckIn`'s transactions.
             "Bus ticket", "Public Transport",
+        ], 275),
+        // iPad Home's "Next 7 days" card with `-rulesDueSoon` (#379's S4 only): title, total, button
+        // and the payment's name and date.
+        ("IPadUpcoming", "Dynamic Type font sizes are partially unsupported", [
+            "Next 7 days", "Out €*", "See all", "Rule A", "???, * ???",
         ], 275),
         // Home's Catch up card (#494): the header, subtitle and "<weekday>, <date>" row labels (#496).
         ("Home", "Dynamic Type font sizes are partially unsupported", [
@@ -291,11 +293,6 @@ class ScenarioTestCase: XCTestCase {
         ("Recurring", "Dynamic Type font sizes are partially unsupported", ["Not fixed", "Plan for it"], 378),
         ("Plan", "Text clipped", ["About -€*, varies"], 378),
         ("Recurring", "Text clipped", ["About -€*, varies"], 378),
-        // Plan's Coming up header and its no-rules empty state.
-        ("Plan", "Hit area is too small", ["See all"], 379),
-        ("Plan", "Dynamic Type font sizes are partially unsupported", [
-            "Coming up", "Next 14 days", "See all", "No recurring payments", "Add rent, subscriptions or bills to see them coming.",
-        ], 379),
 
         // iPad: the sections below the fixed-expense cards — stat cards (`-seedFixedExpenseCards`'
         // two rules) and the hidden-suggestions row with one hidden.
@@ -440,6 +437,20 @@ class ScenarioTestCase: XCTestCase {
         }, isClear)
     }
 
+    /// Hides iPad Home's sidebar, for a scenario that then audits Home.
+    ///
+    /// The first audit after the sidebar goes reports a few "Text clipped" and "Dynamic Type font
+    /// sizes are unsupported" findings with no element; the next audit of the same screen reports
+    /// none (#409). They are thrown away here, so that Home's own audits need no exemption.
+    @MainActor
+    func hideSidebar(_ app: XCUIApplication) throws {
+        XCTAssertTrue(app.scrollViews["homeDashboard"].waitForExistence(timeout: 60), "Home never appeared")
+        // By bar: Home's bar can show a second "Hide Sidebar" (see `DismissTapTargetScenarioTests`).
+        app.navigationBars.containing(.button, identifier: "Scan receipt").buttons["Hide Sidebar"].tap()
+        XCTAssertTrue(app.collectionViews["Sidebar"].waitForNonExistence(timeout: 5), "sidebar stayed open")
+        try app.performAccessibilityAudit(for: [.dynamicType, .textClipped]) { _ in true }
+    }
+
     /// The chip labels a scenario can meet. Mirrors the keys of `DefaultCategoryRefresh`
     /// (the UI test target can't import the app); exact names, so a new finding on any
     /// other element of those screens still fails.
@@ -471,14 +482,11 @@ class ScenarioTestCase: XCTestCase {
         let dynamicTypeReportOnly = ProcessInfo.processInfo.environment["SCENARIO_DYNAMIC_TYPE_REPORT_ONLY"] != nil
         // Virtual screens for sidebar-only known issues (#400), so they can't hide a finding on
         // iPhone, with the sidebar hidden, or (for "?") at the default text size.
-        // "IPadAX" (#409) is iPad Home's own AX layout, whether or not the sidebar shows.
         var screens = screens
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            let accessibilitySize = app.launchArguments.contains { $0.hasPrefix("UICTContentSizeCategoryAccessibility") }
-            if accessibilitySize { screens.append("IPadAX") }
-            if app.collectionViews["Sidebar"].exists {
-                screens.append("IPadSidebar")
-                if accessibilitySize { screens.append("IPadSidebarAX") }
+        if UIDevice.current.userInterfaceIdiom == .pad, app.collectionViews["Sidebar"].exists {
+            screens.append("IPadSidebar")
+            if app.launchArguments.contains(where: { $0.hasPrefix("UICTContentSizeCategoryAccessibility") }) {
+                screens.append("IPadSidebarAX")
             }
         }
         var failures: [String] = []

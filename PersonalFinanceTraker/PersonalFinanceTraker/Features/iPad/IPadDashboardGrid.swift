@@ -18,6 +18,7 @@ struct IPadDashboardGrid: View {
     @Environment(DashboardViewModel.self) private var viewModel
     @Environment(TransactionListViewModel.self) private var transactionListViewModel
     @Environment(DataChangedSignal.self) private var dataChanged
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Binding var showingAddItemView: Bool
     /// The next-7-days card's "See all": switches the sidebar to Recurring.
     var onSeeAllUpcoming: (() -> Void)? = nil
@@ -30,7 +31,12 @@ struct IPadDashboardGrid: View {
     // - Portrait ~500pt: 360pt min forces 1 column; lowering to 280 gives ~2*280+20=580 ≈ fits portrait
     // Derived from typical iPad split-view widths (sidebar ~300-400pt, content ~500-600pt portrait,
     // ~800-1200pt landscape). Empirical testing on device should verify landscape stays at 2 columns.
-    private let columns = [GridItem(.adaptive(minimum: 280, maximum: 560), spacing: 20)]
+    // At accessibility text sizes that width breaks words and amounts, so there is one column (#409).
+    private var columns: [GridItem] {
+        dynamicTypeSize.isAccessibilitySize
+            ? [GridItem(.flexible())]
+            : [GridItem(.adaptive(minimum: 280, maximum: 560), spacing: 20)]
+    }
 
     var body: some View {
         ScrollView {

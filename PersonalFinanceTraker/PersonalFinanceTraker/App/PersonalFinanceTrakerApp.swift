@@ -348,6 +348,8 @@ private extension PersonalFinanceTrakerApp {
     /// performance seeder, which deletes rules and transactions.
     /// With `-rulesStartToday` (#472) they start late today and nothing is recorded: a rule saved
     /// earlier with a future start, on its first day.
+    /// With `-rulesDueSoon` (#491) they were last recorded almost a month ago, so they are due
+    /// again in a few days and Home shows "Next 7 days".
     @MainActor
     func seedRecurringRulesIfRequested() {
         #if DEBUG
@@ -356,9 +358,12 @@ private extension PersonalFinanceTrakerApp {
         let context = AppContainer.shared.mainContext
         try? context.delete(model: RecurrenceRule.self)
         let startsToday = ProcessInfo.processInfo.arguments.contains("-rulesStartToday")
-        let date = startsToday
+        var date = startsToday
             ? Calendar.current.date(bySettingHour: 23, minute: 59, second: 0, of: .now)!
             : Date.now.addingTimeInterval(-3600)
+        if ProcessInfo.processInfo.arguments.contains("-rulesDueSoon") {
+            date = Calendar.current.date(byAdding: DateComponents(month: -1, day: 3), to: .now)!
+        }
         for (index, title) in ["Rule A", "Rule B"].prefix(count).enumerated() {
             let rule = RecurrenceRule(
                 frequency: .monthly, interval: 1, startDate: date, lastMaterializedDate: startsToday ? nil : date,

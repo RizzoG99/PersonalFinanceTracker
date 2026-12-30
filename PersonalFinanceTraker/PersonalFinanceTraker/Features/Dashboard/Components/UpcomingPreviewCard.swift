@@ -31,10 +31,7 @@ struct UpcomingPreviewCard: View {
                 }
                 Spacer()
                 if let onSeeAll {
-                    Button("See all", action: onSeeAll)
-                        .font(.subheadline.bold())
-                        .tint(.accentIndigo)
-                        .frame(minHeight: 44)
+                    SectionActionButton("See all", action: onSeeAll)
                 }
             }
             .padding(.horizontal, 4)

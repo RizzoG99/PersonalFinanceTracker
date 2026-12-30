@@ -72,6 +72,8 @@ struct TransactionItemView: View {
                         .minimumScaleFactor(0.5)
                 }
             }
+            // Like the Spacer below: on a wide card a short row would otherwise sit in the middle.
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
             .contentShape(Rectangle())

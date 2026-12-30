@@ -29,7 +29,7 @@ struct ActivitySummarySection: View {
                     .listRowSeparator(.hidden)
                 }
             } else {
-                HStack(spacing: 12) {
+                StatCardPair {
                     StatCard(
                         icon: "arrow.down.left",
                         label: "Income",

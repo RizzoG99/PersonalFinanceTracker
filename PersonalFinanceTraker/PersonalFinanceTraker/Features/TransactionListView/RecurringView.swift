@@ -225,7 +225,7 @@ private struct RecurringRulesContent: View {
                             .listRowSeparator(.hidden)
                     }
                     Section {
-                        HStack(spacing: 12) {
+                        StatCardPair {
                             StatCard(icon: "repeat", label: "Active", value: "\(activeRules.count)", color: .accentIndigo)
                             StatCard(icon: "calendar", label: "Monthly spend", value: monthlyRecurringSpend.formattedEUR(), color: .negative)
                         }
