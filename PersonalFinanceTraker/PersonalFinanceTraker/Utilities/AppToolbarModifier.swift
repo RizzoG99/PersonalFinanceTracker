@@ -141,11 +141,16 @@ private extension ToolbarContent {
     /// landscape (#522). Before iOS 27 the system alone decides.
     @ToolbarContentBuilder
     func staysInBar() -> some ToolbarContent {
+        // Compiler check too: CI builds with Xcode 26, whose SDK doesn't have the API.
+        #if compiler(>=6.4)
         if #available(iOS 27, *) {
             visibilityPriority(.high)
         } else {
             self
         }
+        #else
+        self
+        #endif
     }
 }
 
