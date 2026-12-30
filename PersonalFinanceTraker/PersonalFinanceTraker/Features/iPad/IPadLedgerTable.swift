@@ -110,7 +110,9 @@ struct IPadLedgerTable: View {
                 emptyState
             }
         }
-        .safeAreaInset(edge: .top) {
+        // A bar, not an inset: rows scrolling under the chips fade out with the system's edge
+        // effect, so the row needs no background of its own (#159).
+        .safeAreaBar(edge: .top) {
             filterChipsHeader
         }
         .safeAreaInset(edge: .bottom) {
@@ -291,7 +293,6 @@ struct IPadLedgerTable: View {
     /// disappear. The chips remain visible while their own popovers/sheets are presented.
     private var filterChipsHeader: some View {
         FilterChipsView()
-            .background(Color.bg0)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
     }
