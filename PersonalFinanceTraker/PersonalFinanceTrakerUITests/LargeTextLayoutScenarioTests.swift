@@ -28,13 +28,12 @@ final class LargeTextLayoutScenarioTests: TravelScenarioSteps {
         shoot(app, "S1")
 
         assertHeight(income, atMost: Self.oneLine)
+        assertWholeTotal(app, under: income)
         // The list is lazy: the second card may start below the fold.
         scrollUntil(atMost: 4, drag: { shortDrag(app) }) { expenses.exists && expenses.isHittable }
         assertHeight(expenses, atMost: Self.oneLine)
+        assertWholeTotal(app, under: expenses)
         assertStacked(income, above: expenses)
-        let totals = app.staticTexts.matching(label(beginningWith: "€")).allElementsBoundByIndex
-        XCTAssertFalse(totals.isEmpty, "S1: no totals on the cards")
-        for total in totals { assertHeight(total, atMost: Self.oneLine) }
         try auditAccessibility(app, "S1", screens: "Activity", "ActivityDayHeader")
 
         let row = app.descendants(matching: .any).matching(label(containing: "Morning coffee")).firstMatch
@@ -76,10 +75,10 @@ final class LargeTextLayoutScenarioTests: TravelScenarioSteps {
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Morning coffee' AND NOT label BEGINSWITH 'Log'")).firstMatch
         scrollTo(row, in: home)
         shoot(app, "S3")
-        XCTAssertEqual(row.staticTexts["Morning coffee"].firstMatch.frame.minX, left, accuracy: 80, "S3: the rows float in the middle of the card")
-        let amounts = app.staticTexts.matching(label("-€3.50")).allElementsBoundByIndex
-        XCTAssertFalse(amounts.isEmpty, "S3: no -€3.50 amount")
-        for amount in amounts { assertHeight(amount, atMost: Self.oneLine) }
+        let name = row.staticTexts["Morning coffee"].firstMatch
+        XCTAssertEqual(name.frame.minX, left, accuracy: 80, "S3: the rows float in the middle of the card")
+        assertHeight(name, atMost: Self.oneLine)
+        assertHeight(row.staticTexts["-€3.50"].firstMatch, atMost: Self.oneLine)
         try auditAccessibility(app, "S3", screens: "Home")
     }
 
@@ -166,6 +165,16 @@ final class LargeTextLayoutScenarioTests: TravelScenarioSteps {
     private func assertHeight(_ text: XCUIElement, atMost limit: CGFloat) {
         XCTAssertTrue(text.exists, "\(text) isn't on screen")
         XCTAssertLessThanOrEqual(text.frame.height, limit, "'\(text.label)' breaks over several lines")
+    }
+
+    /// The card's own total, right below its title. By position: the value moves with the month.
+    @MainActor
+    private func assertWholeTotal(_ app: XCUIApplication, under title: XCUIElement) {
+        let below = title.frame.maxY
+        let total = app.staticTexts.matching(label(beginningWith: "€")).allElementsBoundByIndex
+            .first { (below - 10...below + 40).contains($0.frame.minY) }
+        guard let total else { return XCTFail("no total under '\(title.label)'") }
+        assertHeight(total, atMost: Self.oneLine)
     }
 
     @MainActor

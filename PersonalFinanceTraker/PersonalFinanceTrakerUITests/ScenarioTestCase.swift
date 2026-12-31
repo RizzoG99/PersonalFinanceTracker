@@ -259,6 +259,9 @@ class ScenarioTestCase: XCTestCase {
         // The name field, in S6 on iPad only: its short text is whole.
         ("ipad-light-AddTransactionS6", "Text clipped", ["value=Future salary"], 474),
         ("ipad-dark-AddTransactionS6", "Text clipped", ["value=Future salary"], 474),
+        // The form on iPad at AX-XXXL, categories as rows: one finding with no element (S3 of
+        // `TransactionFormLargeTextScenarioTests` only).
+        ("IPadCategoryRowsAX", "Dynamic Type font sizes are unsupported", ["?"], 474),
         // The same form editing a trip's expense, over the trip (#469's S1 only, so the unnamed
         // element can't hide one on another screen); and on iPad light an element the audit doesn't name.
         ("TripExpenseEditor", "Dynamic Type font sizes are partially unsupported", ["Date", "Choose which one"], 474),
@@ -293,6 +296,10 @@ class ScenarioTestCase: XCTestCase {
         ("Recurring", "Dynamic Type font sizes are partially unsupported", ["Not fixed", "Plan for it"], 378),
         ("Plan", "Text clipped", ["About -€*, varies"], 378),
         ("Recurring", "Text clipped", ["About -€*, varies"], 378),
+        // Plan's Coming up header and its no-rules empty state.
+        ("Plan", "Dynamic Type font sizes are partially unsupported", [
+            "Coming up", "Next 14 days", "See all", "No recurring payments", "Add rent, subscriptions or bills to see them coming.",
+        ], 379),
 
         // iPad: the sections below the fixed-expense cards — stat cards (`-seedFixedExpenseCards`'
         // two rules) and the hidden-suggestions row with one hidden.
