@@ -50,15 +50,21 @@ struct AppToolbarModifier: ViewModifier {
                             selectedDetent = .large
                             showingProfile = true
                         } label: {
-                            Image(systemName: "gear")
-                                .overlay(alignment: .topTrailing) {
-                                    if hasUnseenRelease {
-                                        Circle()
-                                            .fill(Color.accentIndigo)
-                                            .frame(width: unseenDotDiameter, height: unseenDotDiameter)
+                            // Titled, so it has a name when a narrow bar moves it to the "…" menu (#522).
+                            Label {
+                                Text("Settings")
+                            } icon: {
+                                Image(systemName: "gear")
+                                    .overlay(alignment: .topTrailing) {
+                                        if hasUnseenRelease {
+                                            Circle()
+                                                .fill(Color.accentIndigo)
+                                                .frame(width: unseenDotDiameter, height: unseenDotDiameter)
+                                        }
                                     }
-                                }
+                            }
                         }
+                        .buttonStyle(DrawnIconButtonStyle())
                         .font(.headline)
                         .foregroundStyle(.textPrimary)
                         .tint(Color.textPrimary)
@@ -91,6 +97,7 @@ struct AppToolbarModifier: ViewModifier {
                         // The one prominent action: filled with the inherited indigo tint, white glyph.
                         .buttonStyle(.glassProminent)
                     }
+                    .staysInBar()
                 }
             }
             .sheet(isPresented: $showingProfile) {
@@ -118,6 +125,32 @@ struct AppToolbarModifier: ViewModifier {
             } message: {
                 Text(transactionViewModel.importError ?? "")
             }
+    }
+}
+
+/// Makes the bar draw the label's icon as it is. With a system style, a titled button becomes a
+/// standard bar item, which keeps the symbol but loses its dot and its VoiceOver value.
+private struct DrawnIconButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.labelStyle(.iconOnly)
+    }
+}
+
+private extension ToolbarContent {
+    /// Last to move to the "…" menu when the bar runs out of room, as on a folded iPhone Duo in
+    /// landscape (#522). Before iOS 27 the system alone decides.
+    @ToolbarContentBuilder
+    func staysInBar() -> some ToolbarContent {
+        // Compiler check too: CI builds with Xcode 26, whose SDK doesn't have the API.
+        #if compiler(>=6.4)
+        if #available(iOS 27, *) {
+            visibilityPriority(.high)
+        } else {
+            self
+        }
+        #else
+        self
+        #endif
     }
 }
 

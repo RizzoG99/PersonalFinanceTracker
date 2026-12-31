@@ -10,6 +10,10 @@ number that shipped it.
 
 - Largest accessibility text sizes: the two cards at the top of Activity (Income, Expenses) and of Recurring (Active, Monthly spend) now sit one above the other, so words and amounts are no longer split in the middle. On iPad, Home uses a single column at those sizes, even with the sidebar hidden. At normal text sizes nothing changes.
 - Home and Plan: "See all" and "Manage" next to the section titles are easier to tap; the area around the text now responds too.
+- iPhone Duo, folded: in landscape the "+" button stays visible on every tab, and Settings can be reached from Activity again. The Undo banner now sits at the bottom of the screen instead of floating over the list.
+- Activity: when a search finds nothing, the message now appears below the filters instead of covering them at large text sizes, and you can scroll to read all of it.
+- iPad: the row of filters in Activity no longer has a darker band behind it.
+- Travels: when you delete a trip from its "…" menu, the confirmation now opens from that button.
 - iPad, in Italian: the Activity table now shows the built-in categories in Italian ("Spesa", "Affitto/Mutuo") instead of English, and sorting by category follows the Italian names.
 - PIN screen: if you left the app while typing in a transaction, the keyboard no longer comes back on top of the PIN screen, where it could cover the PIN keys and type into the form behind. Once you unlock, the form is as you left it and the keyboard returns.
 - Settings: a new "Privacy Policy" row opens the app's privacy policy in your browser.

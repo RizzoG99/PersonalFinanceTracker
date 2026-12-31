@@ -38,3 +38,31 @@ struct UndoDeleteBanner: View {
         }
     }
 }
+
+/// Goes on each tab's content rather than on the `TabView`: only in there does the safe area say
+/// where the tab bar is, at the bottom or, on a folded iPhone Duo, at the side (#524).
+private struct UndoDeleteBannerOverlay: ViewModifier {
+    @Environment(TransactionListViewModel.self) private var viewModel
+
+    func body(content: Content) -> some View {
+        content.overlay(alignment: .bottom) {
+            ZStack {
+                if viewModel.showUndoBanner {
+                    UndoDeleteBanner(
+                        message: viewModel.pendingUndoMessage,
+                        progress: viewModel.deleteProgress,
+                        onUndo: viewModel.undoPending
+                    )
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 8)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(.spring(duration: 0.3), value: viewModel.showUndoBanner)
+        }
+    }
+}
+
+extension View {
+    func undoDeleteBanner() -> some View { modifier(UndoDeleteBannerOverlay()) }
+}
