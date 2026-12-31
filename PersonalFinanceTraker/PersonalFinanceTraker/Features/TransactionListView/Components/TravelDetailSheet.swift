@@ -72,6 +72,22 @@ struct TravelDetailSheet: View {
                     } label: {
                         Label("Travel options", systemImage: "ellipsis.circle")
                     }
+                    // On the menu, not the page: the dialog opens from what it is attached to (#256).
+                    // The folder is destructive, its contents are not — the message has to say so,
+                    // or "Delete" reads as "delete €400 of history".
+                    .confirmationDialog(
+                        "Delete \(travel.name)?",
+                        isPresented: $showingDeleteConfirmation,
+                        titleVisibility: .visible
+                    ) {
+                        Button("Delete Travel", role: .destructive) {
+                            onDelete()
+                            dismiss()
+                        }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("The \(countLabel) inside stay in your transactions — only the travel is removed.")
+                    }
                 }
             }
             .sheet(isPresented: $showingRename) {
@@ -82,21 +98,6 @@ struct TravelDetailSheet: View {
                     EditAddTransactionView(item, repo: viewModel.repo, materializationService: materializationService)
                 }
                 .presentationBackground { AppBackground() }
-            }
-            // The folder is destructive, its contents are not — the message has to say so,
-            // or "Delete" reads as "delete €400 of history".
-            .confirmationDialog(
-                "Delete \(travel.name)?",
-                isPresented: $showingDeleteConfirmation,
-                titleVisibility: .visible
-            ) {
-                Button("Delete Travel", role: .destructive) {
-                    onDelete()
-                    dismiss()
-                }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("The \(countLabel) inside stay in your transactions — only the travel is removed.")
             }
         }
     }
