@@ -53,7 +53,7 @@ Use one stable mental model:
 For Activity, preserve the established architecture:
 
 - `.searchable` owns text search.
-- `FilterChipsView` exposes type/date/amount constraints and makes active filters visible.
+- `FilterChipsView` exposes type/category/date/amount/recurring constraints and makes active filters visible.
 - `SearchFilters.matches` owns filter semantics.
 - `SearchTests` owns behavioral coverage.
 

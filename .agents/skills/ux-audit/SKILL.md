@@ -52,8 +52,8 @@ Always end with:
 
 ```markdown
 ## Executive Summary
-- Top 10 UX problems
-- Top 10 UI problems
+- Main UX problems, most severe first
+- Main UI problems, most severe first
 - Biggest accessibility issues
 - Biggest consistency issues
 

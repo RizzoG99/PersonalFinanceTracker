@@ -9,14 +9,14 @@ Review and modify SwiftUI code for correctness, modern API usage, maintainabilit
 
 ## Project Defaults
 
-- The deployment target is iOS 26 and the language mode is Swift 6 unless the project file says otherwise. Treat that minimum separately from knowledge of newer SDKs and HIG guidance.
-- Stable iOS 27.0 APIs are conditional enhancements, not new project defaults. Guard them with availability checks, preserve a functional iOS 26 path, and never raise the deployment target unless the user explicitly asks. Treat iOS 27.1 APIs as preview knowledge only while Apple documents them as beta: do not propose or implement them in ordinary work. Consult them only when the user explicitly asks to evaluate beta APIs, the active SDK exposes the symbols, and an iOS 26 fallback remains available.
+- The deployment target is iOS 26 and the language mode is Swift 5 (`SWIFT_VERSION = 5.0` in the project file). Treat that minimum separately from knowledge of newer SDKs and HIG guidance.
+- iOS 27.0 and 27.1 APIs are conditional enhancements, not new project defaults. Guard each with the matching availability check, preserve a functional iOS 26 path, and never raise the deployment target unless the user explicitly asks. Do not propose or implement APIs that Apple still documents as beta unless the user explicitly asks to evaluate them.
 - Prefer SwiftUI and SwiftData; avoid UIKit and third-party frameworks unless explicitly requested.
 - Use MVVM and feature-based folders under `PersonalFinanceTraker/PersonalFinanceTraker/Features`.
 - Split meaningful types into separate files when that matches the surrounding feature.
 - Preserve the app typo: `PersonalFinanceTraker`.
 - Expenses are negative `Decimal`; income is positive.
-- EUR formatting is currently the app default.
+- The base currency is a user setting (`app_base_currency`); EUR is only the fallback.
 
 ## Workflow
 

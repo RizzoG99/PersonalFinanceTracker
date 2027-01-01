@@ -65,7 +65,7 @@ scripts/xcb delete-sim   # drop this worktree's dedicated simulators
 - **While iterating, run one pass and only the tests you need**: `PFT_SCENARIO_PASSES=iphone:light:large scripts/xcb scenarios <Class>/<testMethod>`, on the device and appearance that show the problem. Run a class on all five passes once, before the PR. The simulator stays booted between one-pass runs, which saves about two minutes of cold start.
 - A pass may skip a test on purpose (`skipInDark`, `skipInLargeText`, iPad-only): a good pass has `passed + skipped == total`.
 - Scenario tests are XCTest, because XCUITest requires it. The Swift Testing rule covers unit tests only.
-- They skip themselves under plain `scripts/xcb test` and in CI.
+- They skip themselves under plain `scripts/xcb test`, including in the `CI` workflow. Only `scripts/xcb scenarios` runs them.
 - A failed test is retried once. One that passes on retry keeps `result` at `Passed`, but the summary lists it under `flaky` with its first failure. Report every `flaky` entry, for example in the PR's Limitations. `HarnessRetryProbe` checks this mechanism.
 - A pre-existing accessibility finding gets its own GitHub issue first, then an entry in `knownAccessibilityIssues` that points to it.
 - Check launch-state changes through a scenario test. `simctl launch` renders a blank screen once a PIN is set.
@@ -73,7 +73,7 @@ scripts/xcb delete-sim   # drop this worktree's dedicated simulators
 
 **One shell command per Bash call.** Approval is decided per command, and a chain passes only when every piece does; `$(...)`, heredocs and a `cd` outside the working directories always ask the owner. Run each command from the worktree root, with paths instead of `cd`, and send independent commands as parallel tool calls. Put multi-step logic in a script in the scratchpad and run it with one `bash <script>`. Read and edit files with Read/Edit/Write. Plain commands are what the allow rules in `.claude/settings.json` match. Read another branch's files with `git show <branch>:<path>`, not from its worktree.
 
-**Run builds and tests in the background** (`run_in_background: true`), then wait with a `Monitor` until-loop. A full test run takes several minutes and will otherwise eat a foreground timeout.
+**Run builds and tests in the background** (`run_in_background: true`). You are resumed when the command exits, so don't poll. A full test run takes several minutes and will otherwise eat a foreground timeout.
 
 **One simulator run at a time, machine-wide.** `scripts/xcb test` and `scenarios` take a kernel `flock` on `/tmp/pft-xcb-simulator.lock`. A run started from another worktree waits for it ("waiting for another simulator run…"). Don't kill a waiting run, and never delete the file. The lock is released when the holder's processes exit, however they exit. `test` shuts its simulator down afterwards if the run booted it. Both commands list other booted simulators, which hold memory, but they never shut those down.
 
@@ -88,7 +88,7 @@ Notes:
 
 - Personal Finance Tracker is a SwiftUI iOS app for income, expense, budget, insight, import/export, and security workflows.
 - Deployment target: iOS 26.0.
-- Stack: Swift 6, SwiftUI, SwiftData, MVVM.
+- Stack: Swift (Swift 5 language mode, `SWIFT_VERSION = 5.0`), SwiftUI, SwiftData, MVVM.
 - Third-party packages currently include ZIPFoundation and CoreXLSX.
 - Source root: `PersonalFinanceTraker/PersonalFinanceTraker`.
 - Unit tests: `PersonalFinanceTraker/PersonalFinanceTrakerTests`.
@@ -98,11 +98,11 @@ Notes:
 
 - **Typo**: Directory is `PersonalFinanceTraker` (missing 'c' in Tracker)
 - **Amounts**: expenses stored as **negative** `Decimal`; convert to `Double` for display only
-- **Currency**: EUR hardcoded throughout
+- **Currency**: the base currency is a user setting (`app_base_currency`, chosen in Profile); EUR is the fallback in `CurrencyService`
 - **Testing**: Swift Testing (`@Test`, `#expect`), NOT XCTest; `@testable import PersonalFinanceTraker`
 - **Stored schema**: every change to a stored `@Model` property or to the model list needs a new `VersionedSchema`, a `MigrationStage` and an on-disk test in `SchemaMigrationTests`; the steps are in `Models/AppSchema.swift`. Never edit a released version
 - **Sample data**: `SampleData.populateModelContext()` — use in previews and tests
-- **Search & filters**: live in the Activity tab — text search via `.searchable`, plus type/date/amount filter chips (`FilterChipsView`); filter semantics in `SearchFilters.matches` (`Models/TransactionRepository.swift`), covered by `SearchTests`
+- **Search & filters**: live in the Activity tab — text search via `.searchable`, plus type/category/date/amount/recurring filter chips (`FilterChipsView`); filter semantics in `SearchFilters.matches` (`Models/TransactionRepository.swift`), covered by `SearchTests`
 
 ## graphify
 
