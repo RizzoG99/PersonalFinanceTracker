@@ -210,7 +210,7 @@ def summarize_events(events, lower, upper):
 
 
 def export(trace, *, run=None, schema=None):
-    args = ["rtk", "proxy", "xcrun", "xctrace", "export", "--input", str(trace)]
+    args = ["xcrun", "xctrace", "export", "--input", str(trace)]
     if run is None:
         args += ["--toc"]
     else:

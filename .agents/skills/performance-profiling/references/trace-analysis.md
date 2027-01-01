@@ -5,10 +5,10 @@
 From the requested worktree:
 
 ```sh
-rtk python3 .agents/skills/performance-profiling/scripts/analyze_trace.py inspect path/to/capture.trace
+python3 .agents/skills/performance-profiling/scripts/analyze_trace.py inspect path/to/capture.trace
 ```
 
-The helper calls `rtk proxy xcrun xctrace export` without recording, launching, or controlling
+The helper calls `xcrun xctrace export` without recording, launching, or controlling
 the app/device. It prints run numbers, dates, platform, process and table availability.
 Select the requested run explicitly. If it is absent, ask the user to save it or identify
 the other file; continue independent authorized work while waiting.
@@ -21,13 +21,13 @@ to evade permissions. Exports can write tool caches even though the trace is onl
 
 ```sh
 # A verified interaction boundary, including a half-second lead-in
-rtk python3 .agents/skills/performance-profiling/scripts/analyze_trace.py analyze path/to/capture.trace --run 2 --marker Activity.tab.selected --pre 0.5 --duration 1
+python3 .agents/skills/performance-profiling/scripts/analyze_trace.py analyze path/to/capture.trace --run 2 --marker Activity.tab.selected --pre 0.5 --duration 1
 
 # A user-described final ten-second search segment, using TOC recording duration
-rtk python3 .agents/skills/performance-profiling/scripts/analyze_trace.py analyze path/to/capture.trace --run 3 --tail 10
+python3 .agents/skills/performance-profiling/scripts/analyze_trace.py analyze path/to/capture.trace --run 3 --tail 10
 
 # An explicit interval after inspecting the first summary
-rtk python3 .agents/skills/performance-profiling/scripts/analyze_trace.py analyze path/to/capture.trace --run 3 --start 35 --duration 2 --bucket 0.25
+python3 .agents/skills/performance-profiling/scripts/analyze_trace.py analyze path/to/capture.trace --run 3 --start 35 --duration 2 --bucket 0.25
 ```
 
 `--marker` uses a PFT event's recorded time. Repeated occurrences require `--occurrence N`.
