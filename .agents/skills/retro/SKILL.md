@@ -16,7 +16,7 @@ The user has asked for a **retrospective**. Suggest evidence-backed improvements
 
 2. Define the evidence boundary. Default to the current session and repository. If the user identifies another session, read only its specified or directly linked logs and artifacts. Do not search unrelated personal or global logs without explicit permission.
 
-3. Establish the repository baseline before calling something missing or broken: inspect `AGENTS.md`, `CLAUDE.md`, relevant project skills and docs, `scripts/xcb`, available Xcode Cloud configuration, other tracked CI, and the current Git state. Absence of `.github/workflows` alone is not evidence that CI is absent.
+3. Establish the repository baseline before calling something missing or broken: inspect `AGENTS.md`, `CLAUDE.md`, relevant project skills and docs, `scripts/xcb`, the workflows in `.github/workflows`, available Xcode Cloud configuration, and the current Git state.
 
 4. Look for candidates for improvement in these categories.
 

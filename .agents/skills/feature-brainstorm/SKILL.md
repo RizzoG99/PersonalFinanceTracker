@@ -157,11 +157,11 @@ End by stating what was saved and offering the next natural action, such as vali
 
 ## App Context
 
-- The app uses Swift 6, SwiftUI, SwiftData, and MVVM.
+- The app uses Swift (Swift 5 language mode), SwiftUI, SwiftData, and MVVM.
 - The repository pattern centers on `ITransactionRepository`.
 - Feature folders live under `PersonalFinanceTraker/PersonalFinanceTraker/Features`.
 - `TransactionModel` is the core transaction entity.
 - Expenses are negative `Decimal`; income is positive.
-- Categories use the `"emoji label"` string format.
-- EUR is currently hardcoded.
+- Default categories have plain names, with a separate icon and color. Some names, such as imported ones, can start with an emoji.
+- The base currency is a user setting, chosen in Profile.
 - The app includes income, expense, budget, insight, import/export, and security workflows.

@@ -40,3 +40,5 @@ Use `graphify path` for relationships and `graphify explain` for focused concept
 ## Extended Workflows
 
 For rebuilding, adding sources, exports, hooks, transcription, and GitHub imports, load only the relevant reference file from `references/`.
+
+Those files come from the full upstream graphify skill. Their step numbers and "the core" refer to its longer `SKILL.md`, which is not copied here, so skip a step that depends on it and say so. Ordinary questions need only the Fast Path; load `references/query.md` when a query returns nothing useful.

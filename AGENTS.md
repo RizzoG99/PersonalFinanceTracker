@@ -7,7 +7,7 @@ Personal Finance Tracker is a SwiftUI iOS app for income, expense, budget, insig
 - Open `PersonalFinanceTraker/PersonalFinanceTraker.xcodeproj` in Xcode for normal development.
 - The app directory and target are intentionally spelled `PersonalFinanceTraker` with one `c`.
 - Deployment target is iOS 26.0.
-- Language and UI stack: Swift 6, SwiftUI, SwiftData, MVVM.
+- Language and UI stack: Swift (Swift 5 language mode, `SWIFT_VERSION = 5.0`), SwiftUI, SwiftData, MVVM.
 - Tests use Swift Testing (`@Test`, `#expect`) with `@testable import PersonalFinanceTraker`.
 - Third-party packages currently include ZIPFoundation and CoreXLSX.
 - Stored schema: every change to a stored `@Model` property or to the model list needs a new `VersionedSchema`, a `MigrationStage` and an on-disk test in `SchemaMigrationTests`; the steps are in `Models/AppSchema.swift`. Never edit a released version.
@@ -31,7 +31,7 @@ Personal Finance Tracker is a SwiftUI iOS app for income, expense, budget, insig
   - `$pft-task-pipeline`: user-invoked end-to-end delivery of one task. It has one owner gate after the brainstorm, then a critic-reviewed plan, red-first scenario tests on iPhone and iPad, a code review, and a PR. Issue bodies follow `.github/ISSUE_TEMPLATE/{bug,feature}.md`.
   - `$pft-android-pipeline`: the Android twin of `$pft-task-pipeline`. It drives a parity capability or gap through a frozen-iOS analysis, one owner gate, red-first emulator tests, and a parity verdict. Issue bodies follow the capability template in #75.
 - Prefer `rg` and graphify queries before broad source browsing.
-- Run one shell command per call from the worktree root, with paths instead of `cd`; put multi-step logic in a scratch script run with one `bash <script>`. Plain commands are what approval rules can match, so they run without asking the owner. Read another branch's files with `git show <branch>:<path>`, not from its worktree.
+- Run one shell command per call from the worktree root, with paths instead of `cd`; put multi-step logic in a scratch script run with one `bash <script>`. Plain commands are what approval rules can match, so they run without asking the owner. Read another branch's files with `git show <branch>:<path>`, not from its worktree. This rule wins over the generated RTK block at the end of this file: don't chain commands, and use the `rtk` prefix only when `rtk` is on the PATH and you don't need the raw output.
 - Preserve unrelated user changes in the working tree.
 - Keep implementation scoped to the relevant feature folder, model, utility, and test files.
 - For every new or materially changed user-facing view, use `$swiftui-pro` before implementation, inspect the two closest existing screens/components, and follow its `references/design.md` preflight and quality gate.
@@ -82,7 +82,7 @@ scripts/xcb delete-sim   # drop this worktree's dedicated simulators
   - **While iterating, run one pass and only the tests you need**: `PFT_SCENARIO_PASSES=iphone:light:large scripts/xcb scenarios <Class>/<testMethod>`, on the device and appearance that show the problem. Run a class on all five passes once, before the PR. The simulator stays booted between one-pass runs, which saves about two minutes of cold start.
   - A pass may skip a test on purpose (`skipInDark`, `skipInLargeText`, iPad-only): a good pass has `passed + skipped == total`.
   - Scenario tests are XCTest, because XCUITest requires it. The Swift Testing rule covers unit tests only.
-  - They skip themselves under plain `scripts/xcb test` and in CI.
+  - They skip themselves under plain `scripts/xcb test`, including in the `CI` workflow. Only `scripts/xcb scenarios` runs them.
   - A failed test is retried once. One that passes on retry keeps `result` at `Passed`, but the summary lists it under `flaky` with its first failure. Report every `flaky` entry, for example in the PR's Limitations. `HarnessRetryProbe` checks this mechanism.
   - A pre-existing accessibility finding gets its own GitHub issue first, then an entry in `knownAccessibilityIssues` that points to it.
   - Check launch-state changes through a scenario test. `simctl launch` renders a blank screen once a PIN is set.
@@ -98,12 +98,12 @@ scripts/xcb delete-sim   # drop this worktree's dedicated simulators
 
 - Expenses are stored as negative `Decimal`; income is positive.
 - Convert money to `Double` only at display or chart boundaries.
-- EUR is currently hardcoded throughout the app.
+- The base currency is a user setting (`app_base_currency`, chosen in Profile); EUR is the fallback in `CurrencyService`.
 - Use `SampleData.populateModelContext()` in previews and tests.
-- Categories are stored as strings in the form `"emoji label"`.
+- Default categories have plain names, with a separate icon and color. Some names, such as imported ones, can start with an emoji; display them with `removingLeadingEmoji`.
 - Search and filters live in the Activity tab:
   - `.searchable` handles text search.
-  - Type/date/amount filter chips live in `FilterChipsView`.
+  - Type/category/date/amount/recurring filter chips live in `FilterChipsView`.
   - Filter semantics live in `SearchFilters.matches` in `Models/TransactionRepository.swift`.
   - Coverage lives in `SearchTests`.
 
