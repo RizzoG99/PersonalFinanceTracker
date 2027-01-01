@@ -28,6 +28,7 @@ only source for that, so a skipped bullet means testers get no notes.
 ## Automation
 
 - CI (`.github/workflows`): `ci.yml` runs `scripts/xcb test` on PRs and fails unless tests actually ran; `scenarios.yml` runs the scenario regression on PRs that touch the app, one job per pass; `changelog.yml` requires a `CHANGELOG.md` change on `feature/*`/`fix/*` PRs (`no-changelog` in the PR body opts out); `deps.yml` opens an issue when ZIPFoundation or CoreXLSX has a newer release.
+- **Before merging with red CI**, read the log of every failed job. Bypass it only if no runner was available, the job was cancelled, or the same failure is confirmed on `main`, and local tests pass. Compile errors always block: CI's Xcode version can reject code that builds locally. State the cause in the PR. For spending-limit failures, follow the exception in `.agents/skills/pft-pr-lifecycle/references/publish.md`.
 - `.swiftformat` is whitespace-only on purpose (default rules would rewrite most files); keep it that way.
 - Shared scripts in `.claude/hooks`: `git-guard.sh` blocks commits on `main` in the primary checkout, bad branch names, `gh pr create` without a changelog change (`PFT_SKIP_CHANGELOG=1` to skip), and AI attribution in commits/PRs/comments; `graphify-update.sh` refreshes the graph on Stop. Claude Code wires these in `.claude/settings.json`; Codex enables them through `.codex/config.toml` and `.codex/hooks.json`, with user approval through `/hooks`. Claude Code also runs `swiftformat` on edited Swift files through a PostToolUse hook.
 
