@@ -36,9 +36,9 @@ For a search capture: after seeding once and disabling the seed flag, enable the
 ### CLI
 
 ```sh
-rtk proxy env PFT_XCODE_SCHEME=PersonalFinanceTraker-TEST scripts/xcb build
-rtk proxy env PFT_XCODE_SCHEME=PersonalFinanceTraker-TEST scripts/xcb build -configuration Release-TEST
-rtk proxy env PFT_XCODE_SCHEME=PersonalFinanceTraker-TEST scripts/xcb test -only-testing:PersonalFinanceTrakerTests/AppIdentityTests
+env PFT_XCODE_SCHEME=PersonalFinanceTraker-TEST scripts/xcb build
+env PFT_XCODE_SCHEME=PersonalFinanceTraker-TEST scripts/xcb build -configuration Release-TEST
+env PFT_XCODE_SCHEME=PersonalFinanceTraker-TEST scripts/xcb test -only-testing:PersonalFinanceTrakerTests/AppIdentityTests
 ```
 
 Omit `PFT_XCODE_SCHEME` to use the original scheme. Both schemes use the simulator resolved by `scripts/xcb which-sim`; distinct bundle IDs allow both apps to coexist there as well. No app installation or deletion is performed by selecting a scheme.
