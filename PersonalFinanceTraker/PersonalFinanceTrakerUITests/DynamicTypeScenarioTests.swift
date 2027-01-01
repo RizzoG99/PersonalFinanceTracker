@@ -25,9 +25,7 @@ final class DynamicTypeScenarioTests: ScenarioTestCase {
         if isPad {
             // Sidebar hidden: its known AX findings (#400) are exempt in every audit while it shows,
             // and this scenario is about Home's content. S3 covers the sidebar.
-            XCTAssertTrue(app.scrollViews["homeDashboard"].waitForExistence(timeout: 60), "Home never appeared")
-            app.navigationBars.containing(.button, identifier: "Scan receipt").buttons["Hide Sidebar"].tap()
-            XCTAssertTrue(app.collectionViews["Sidebar"].waitForNonExistence(timeout: 5), "sidebar stayed open")
+            try hideSidebar(app)
         }
         var frames: [(name: String, label: CGRect, amount: CGRect, button: CGRect)] = []
         // At AX-XXXL the two buttons may not share a screen: audit each one while it is in view.

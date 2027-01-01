@@ -69,7 +69,7 @@ final class TransactionFormLargeTextScenarioTests: ScenarioTestCase {
         XCTAssertGreaterThan(first.frame.width, width * 0.8, "S3: a category isn't a full-width row")
         hideKeyboard(app)
         shoot(app, "S3")
-        try auditAccessibility(app, "S3", screens: "AddTransaction", "Home")
+        try auditAccessibility(app, "S3", screens: "AddTransaction", "Home", isPad ? "IPadCategoryRowsAX" : "AddTransaction")
     }
 
     @MainActor

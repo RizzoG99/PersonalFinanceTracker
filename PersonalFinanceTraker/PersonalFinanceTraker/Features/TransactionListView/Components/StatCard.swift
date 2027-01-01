@@ -9,6 +9,22 @@
 import SwiftUI
 import SwiftData
 
+/// Two `StatCard`s side by side, or one above the other at accessibility text sizes, where half
+/// the width breaks words and amounts in the middle (#350, #413).
+struct StatCardPair<Cards: View>: View {
+    @ViewBuilder let cards: Cards
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        // AnyLayout keeps the cards' identity when the text size crosses over.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 12))
+            : AnyLayout(HStackLayout(spacing: 12))
+        layout { cards }
+    }
+}
+
 struct StatCard: View {
     let icon: String
     let label: LocalizedStringKey

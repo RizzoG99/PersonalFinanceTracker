@@ -166,7 +166,7 @@ struct PlanView: View {
     private var recurringSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             PlanSectionHeader("Coming up", subtitle: "Next 14 days") {
-                Button("See all") { showingRecurringView = true }
+                SectionActionButton("See all") { showingRecurringView = true }
             }
             if !hasActiveRules {
                 EmptyStateView(
@@ -219,7 +219,7 @@ struct PlanView: View {
     private var budgetsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             PlanSectionHeader("Budgets", subtitle: "This cycle, per category") {
-                Button("Manage") { showingBudgets = true }
+                SectionActionButton("Manage") { showingBudgets = true }
             }
             if budgets.isEmpty {
                 EmptyStateView(
@@ -311,10 +311,29 @@ struct PlanSectionHeader<Action: View>: View {
             }
             Spacer()
             action
-                .font(.subheadline.bold())
-                .tint(.accentIndigo)
-                .frame(minHeight: 44)
         }
+    }
+}
+
+/// A section header's text action. The 44 pt minimum is on the label: around the button it would
+/// only add empty space, and the tap target would stay as small as the text (#379, #491).
+struct SectionActionButton: View {
+    let title: LocalizedStringKey
+    let action: () -> Void
+
+    init(_ title: LocalizedStringKey, action: @escaping () -> Void) {
+        self.title = title
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline.bold())
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(.rect)
+        }
+        .tint(.accentIndigo)
     }
 }
 
