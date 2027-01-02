@@ -38,6 +38,17 @@ final class AppSettings: BackupSchedulingSettings {
 
     static let bufferRange = 0...20
 
+    /// Starting point of Home's real balance (#197); nil until the user sets one.
+    var openingBalance: OpeningBalance? {
+        didSet {
+            if let openingBalance, let data = try? JSONEncoder().encode(openingBalance) {
+                UserDefaults.standard.set(data, forKey: "openingBalance")
+            } else {
+                UserDefaults.standard.removeObject(forKey: "openingBalance")
+            }
+        }
+    }
+
     var lastBackupDate: Date? {
         didSet {
             UserDefaults.standard.set(lastBackupDate, forKey: "lastBackupDate")
@@ -48,6 +59,7 @@ final class AppSettings: BackupSchedulingSettings {
         let v = UserDefaults.standard.integer(forKey: "payCycleStartDay")
         payCycleStartDay = v == 0 ? 1 : v
         safeToSpendBufferPercent = Self.storedBufferPercent
+        openingBalance = Self.storedOpeningBalance
         lastBackupDate = UserDefaults.standard.object(forKey: "lastBackupDate") as? Date
     }
 
@@ -59,5 +71,10 @@ final class AppSettings: BackupSchedulingSettings {
     /// 5% until the user picks a value — 0 is a valid choice, so a missing key isn't 0.
     static var storedBufferPercent: Int {
         UserDefaults.standard.object(forKey: "safeToSpendBufferPercent") as? Int ?? 5
+    }
+
+    static var storedOpeningBalance: OpeningBalance? {
+        UserDefaults.standard.data(forKey: "openingBalance")
+            .flatMap { try? JSONDecoder().decode(OpeningBalance.self, from: $0) }
     }
 }

@@ -52,6 +52,7 @@ struct IPadDashboardGrid: View {
 
                 LazyVGrid(columns: columns, alignment: .leading, spacing: 20) {
                     BalanceCardView(whatIfFocus: $whatIfFocus)
+                    AccountBalanceCardView()
 
                     if let summary = viewModel.cycleSummary {
                         MonthCardView(summary: summary) { viewModel.showingCycleForecast = true }

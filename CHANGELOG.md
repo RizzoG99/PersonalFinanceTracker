@@ -8,6 +8,7 @@ number that shipped it.
 
 ## Unreleased
 
+- **Your real balance on Home**: tell the app how much was in your account on a day ("I had €1,500 on 3 Oct") and a new Balance card under Safe to Spend shows that amount plus everything you've recorded since. Money moved to a goal counts as leaving the account. If the app and your bank stop matching, tap the card and type what your bank shows now: the balance starts again from there, as of today. If you leave the field empty, nothing changes. Until you set it, the card asks "How much is in your account?". You can also change or remove it in Settings → Balance. Safe to Spend doesn't change. "Delete All Data" removes the balance too. The balance isn't part of the iCloud backup yet, so on a new phone you set it again.
 - Largest accessibility text sizes: the two cards at the top of Activity (Income, Expenses) and of Recurring (Active, Monthly spend) now sit one above the other, so words and amounts are no longer split in the middle. On iPad, Home uses a single column at those sizes, even with the sidebar hidden. At normal text sizes nothing changes.
 - Home and Plan: "See all" and "Manage" next to the section titles are easier to tap; the area around the text now responds too.
 - iPhone Duo, folded: in landscape the "+" button stays visible on every tab, and Settings can be reached from Activity again. The Undo banner now sits at the bottom of the screen instead of floating over the list.

@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 import SwiftData
 
 enum ProfileRoute: Hashable {
-    case categories, scanCategories, changePIN, siriWidgetsGuide, aiSummary
+    case categories, scanCategories, changePIN, siriWidgetsGuide, aiSummary, openingBalance
 }
 
 struct ProfileView: View {
@@ -123,6 +123,13 @@ struct ProfileView: View {
         .appFormSectionBackground()
     }
 
+    private var balanceSection: some View {
+        Section {
+            ProfileBalanceSection(selectedDetent: $selectedDetent, route: $route)
+        }
+        .appFormSectionBackground()
+    }
+
     private var reminderSection: some View {
         Section {
             ProfileReminderSection()
@@ -196,6 +203,7 @@ struct ProfileView: View {
             )
         case .aiSummary:
             AISummaryView(repo: transactionViewModel.repo)
+        case .openingBalance: OpeningBalanceSheet(showsCancel: false)
         }
     }
 
@@ -394,6 +402,7 @@ struct ProfileView: View {
                     currencySection
                     appearanceSection
                     payCycleSection
+                    balanceSection
                     reminderSection
                     categoriesSection
                     dataSection
@@ -546,6 +555,8 @@ struct ProfileView: View {
     private func performWipe() {
         do {
             try DataWipeService.wipeAllData(context: modelContext)
+            // Through the instance, so Home drops the balance now, not on next launch.
+            appSettings.openingBalance = nil
             // Categories are core app data (needed to add a transaction), not sample
             // data — reseed immediately so the user isn't stuck until next launch.
             for category in SampleData.createSampleCategories() {

@@ -117,6 +117,14 @@
             isEnabled = "NO">
          </CommandLineArgument>
          <CommandLineArgument
+            argument = "-seedOpeningBalance set"
+            isEnabled = "NO">
+         </CommandLineArgument>
+         <CommandLineArgument
+            argument = "-seedOpeningBalance negative"
+            isEnabled = "NO">
+         </CommandLineArgument>
+         <CommandLineArgument
             argument = "-hideTips"
             isEnabled = "NO">
          </CommandLineArgument>
